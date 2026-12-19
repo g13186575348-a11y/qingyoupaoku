@@ -428,6 +428,7 @@ body.onTitle #stats{visibility:hidden}
     <button id="season" class="slab" aria-label="切换季节"></button>
     <button id="time" class="slab" aria-label="切换昼夜"></button>
     <button id="sound" class="slab iconBtn" aria-label="声音"></button>
+    <button id="gyro" class="slab" type="button" aria-label="陀螺仪倾斜换道" aria-pressed="false" title="陀螺仪：倾斜手机左右换道">🧭关</button>
     <button id="pause" class="slab iconBtn" aria-label="暂停" hidden><span data-icon="pause"></span></button>
     <button id="homeBtn" class="slab iconBtn" aria-label="返回首页" title="返回首页" hidden><span data-icon="home"></span></button>
     <button id="menuBtn" class="slab iconBtn" aria-label="菜单" title="菜单" hidden>☰</button>
@@ -5695,6 +5696,41 @@ function move(dir){
  if(mode!=='play')return;
  lane=clamp(lane+dir,-1,1)
 }
+// 陀螺仪：倾斜手机左右换道（与滑动/方向键并存），视角轻微随倾斜偏移
+let gyroOn=false,gyroBase=null,gyroTilt=0,gyroArmed=true,gyroLast=0,gyroSeen=false;
+function gyroLabel(){$('gyro').textContent=gyroOn?'🧭开':'🧭关';$('gyro').setAttribute('aria-pressed',String(gyroOn))}
+function onOrient(e){
+ if(!gyroOn||e.gamma==null&&e.beta==null)return;
+ gyroSeen=true;
+ const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+ let raw=ang===90?e.beta:ang===-90||ang===270?-e.beta:e.gamma;
+ if(raw==null||!isFinite(raw))return;
+ if(gyroBase==null)gyroBase=raw; // 开启时姿态作零点校准
+ const rel=raw-gyroBase;
+ gyroTilt+=(clamp(rel/26,-1,1)-gyroTilt)*.18; // 平滑，视角偏移用
+ if(abs(rel)<6)gyroArmed=true; // 回正重新武装，防一倾到底连跳
+ const now=performance.now();
+ if(mode==='play'&&gyroArmed&&abs(rel)>=14&&now-gyroLast>450){
+  move(rel>0?1:-1);gyroArmed=false;gyroLast=now;
+ }
+}
+async function setGyro(on){
+ if(!on){gyroOn=false;gyroTilt=0;gyroBase=null;removeEventListener('deviceorientation',onOrient);writeSave('calico-gyro','0');gyroLabel();return}
+ try{
+  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+   const r=await DeviceOrientationEvent.requestPermission(); // iOS 须用户手势内授权
+   if(r!=='granted')throw new Error('denied');
+  }
+ }catch(err){gyroOn=false;gyroLabel();powerToast('🧭 陀螺仪未授权，继续滑动换道');return}
+ gyroOn=true;gyroBase=null;gyroArmed=true;gyroSeen=false;
+ addEventListener('deviceorientation',onOrient);
+ writeSave('calico-gyro','1');gyroLabel();
+ powerToast('🧭 陀螺仪开：倾斜手机左右换道');
+ setTimeout(()=>{if(gyroOn&&!gyroSeen)powerToast('🧭 没收到陀螺仪数据，继续滑动换道')},2500);
+}
+$('gyro').onclick=()=>setGyro(!gyroOn);
+gyroLabel();
+if(readSave('calico-gyro')==='1'&&!(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'))setGyro(true);
 function jump(){if(mode==='play'){jumpBuffer=.16;slideT=0;slidePend=false}}
 function slide(){
 if(mode!=='play')return;
@@ -6126,7 +6162,7 @@ function paint(dt){
  // 偏航使用跨越当前点的切线加权平均，镜头与猫之间保留弧线内外的微小视差。
  const center=routePoint(d),subject=routePoint(d,x),follow=8.91+p*(-1.52+3.54*r);
  const yaw=(headingAt(d-4)+2*center.a+headingAt(d+10))*.25;
- const tailAngle=headingAt(d-follow*.43),offset=x*(.42-r*.34)*p+jitter*sin(t*116);
+ const tailAngle=headingAt(d-follow*.43),offset=x*(.42-r*.34)*p+jitter*sin(t*116)+(gyroOn?gyroTilt*.38*p:0); // 陀螺仪视角轻偏移
  const bend=(headingAt(d+4.4)-headingAt(d-3.6))/8;
  const lean=clamp(bend*speed*speed*.027,-.175,.175)*p*(1-.56*clamp(height*.58));
  const wantFov=55+p*(4+r*14)+slideK*3.2;
@@ -6134,7 +6170,7 @@ if(abs(camera.fov-wantFov)>.02)camera.fov=wantFov; // 优化：fov不变不重�
  camera.position.set(center.x-sin(tailAngle)*follow+cos(center.a)*offset,
     2.39+p*(2.48+1.64*r+.19*height)+jitter*cos(91*t),
     center.z+cos(tailAngle)*follow+sin(center.a)*offset);
- camera.rotation.set(-.048-p*(.253-.061*r),-yaw,-turn*.013*p-lean*.1,'YXZ');
+ camera.rotation.set(-.048-p*(.253-.061*r),-yaw,-turn*.013*p-lean*.1-(gyroOn?gyroTilt*.032*p:0),'YXZ');
  if(abs(camera.fov-(camera._lastFov||0))>.02){camera._lastFov=camera.fov;camera.updateProjectionMatrix()}placeWorld(d);
  sky.position.copy(camera.position);skyline(t,p);glowLights(d);
  for(const animate of waterAnimations)animate(t,d);
@@ -6211,7 +6247,7 @@ function loop(now){
  }
  paint(dt)
 }
-window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,stamps:stamps.size,slideT:+slideT.toFixed(2),slideCombo,height:+height.toFixed(2)}),chooseDiff,choosePet,setLane:v=>lane=v,
+window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,stamps:stamps.size,slideT:+slideT.toFixed(2),slideCombo,height:+height.toFixed(2),lane,gyro:{on:gyroOn,tilt:+gyroTilt.toFixed(3),armed:gyroArmed,seen:gyroSeen}}),chooseDiff,choosePet,setLane:v=>lane=v,
  activateBoard,goHome,spawn:(kind,dist=2.2)=>take(kind,(kind==='widebeam'||kind==='rail')?0:lane,travel+dist),spawnWide:(dist=16,fl=0)=>{take('widebeam',0,travel+dist);for(let j=-2;j<=2;j++)take('fish',fl,travel+dist+j*1.7,-.58,true)},
  bgm:()=>{let rms=0;if(bgmAnalyser){const a=new Float32Array(bgmAnalyser.fftSize);bgmAnalyser.getFloatTimeDomainData(a);rms=Math.sqrt(a.reduce((t,v)=>t+v*v,0)/a.length)}return{built:!!bgmGain,timer:!!bgmTimer,step:bgmStep,notes:bgmNotes,gain:bgmGain?+bgmGain.gain.value.toFixed(3):0,rms:+rms.toFixed(4),acState:ac?ac.state:'none',soundOn}},murmur:()=>{let rms=0;if(murmurAnalyser){const a=new Float32Array(murmurAnalyser.fftSize);murmurAnalyser.getFloatTimeDomainData(a);rms=Math.sqrt(a.reduce((t,v)=>t+v*v,0)/a.length)}return{built:!!murmur,level:+murmurLevel.toFixed(3),gain:murmurGain?+murmurGain.gain.value.toFixed(3):0,rms:+rms.toFixed(4),acState:ac?ac.state:'none'}},hitTest:()=>hit({used:false,d:travel}),clearStuff:()=>{while(stuff.length)recycle(stuff.length-1)}};
 $('loading').hidden=true;$('start').hidden=$('hint').hidden=false;$('pickPanel').hidden=false;document.body.classList.add('onTitle');showPets();showDiff();applyCollege();
