@@ -449,6 +449,7 @@ body.onTitle #stats{visibility:hidden}
     <div class="statline"><span data-icon="flag"></span>距离<b id="length"></b></div>
     <div class="statline"><span data-icon="mapPin"></span>完成圈数<b id="lapResult"></b></div>
     <div class="statline"><span data-icon="star"></span>地标集章<b id="stampResult"></b></div>
+    <div class="statline"><span data-icon="star"></span>本局称号<b id="titleResult"></b></div>
     <div id="best"></div>
     <div id="lbBox" style="margin-top:.6em;text-align:left;font-size:.82em">
 <div style="display:flex;gap:.4em"><input id="lbName" maxlength="12" placeholder="昵称上榜" style="flex:1;min-width:0;padding:.45em;border-radius:.5em;border:2px solid #814c2a;font:inherit"><button id="lbSubmit" type="button" class="slab" style="padding:.45em .8em">提交成绩</button></div>
@@ -3114,6 +3115,63 @@ function schoolProps(){
  }
  arch(300,'强身健体 · 阳光体育',0x2f66b8,'#2f66b8');
  arch(1090,'好好学习 · 天天向上',0x1f4d38,'#1f4d38');
+ // —— 青岛幼儿师范成分加密：校名石/学前教育/幼师技能，沿路线分布 ——
+ // 校名石（图书馆对面）
+ b(7.6,.8,40,1.6,1.6,5.6,0xd8c9a8);b(7.6,1.85,40,1.3,.5,5.2,0xc9b48c);
+ sign('青岛幼儿师范',6.72,1.05,40,4.6,.95,-PI/2,'#7a4a12','#f2e3c8');
+ guide(6.3,34,'青幼校名石',0xc93a2e,'#c93a2e');
+ // 儿童画墙（彩色画纸贴满）
+ b(-7.4,1.9,120,.25,2.8,6,0xfff3dd);b(-7.4,3.45,120,.45,.22,6.4,wood);
+ sign('儿童画墙',-7.22,3.05,120,4.2,.7,PI/2,'#ffffff','#e8641e');
+ [0xff9db0,0x7fd0ff,0xfff3b0,0xd8f3c5,0xffc7d1,0xbfe3ff,0xffe9a8,0xd8f3c5].forEach((c,i)=>
+  b(-7.24,2.15-(i>>2)*1,117.9+(i%4)*1.4,.07,.85,1.2,c));
+ guide(-6.3,112,'儿童画墙',0xe8641e,'#e8641e');
+ // 手工作品展（长桌+彩色手工作品）
+ b(7.2,.75,180,1.8,.16,6,wood);
+ for(const v of [-2.6,2.6])b(7.2,.36,180+v,1.5,.72,.18,0x6b4a2a);
+ [0xe83a30,0xffc93c,0x58b368,0xff9db0,0x7a4fd0,0x2aa8a0].forEach((c,i)=>{
+  b(7.2,1.12,177.6+i*.95,.72,.58,.72,c);b(7.2,1.55,177.6+i*.95,.3,.3,.3,0xffffff)});
+ sign('手工作品展',6.55,2.5,180,4.4,.78,-PI/2,'#ffffff','#7a4fd0');
+ guide(6.3,172,'手工作品展',0x7a4fd0,'#7a4fd0');
+ // 学前教育积木乐园（大积木+小木马）
+ [[-7.4,238,0xe83a30],[-7.4,240.2,0x2f66b8],[-7.4,239.1,0xffc93c]].forEach(([x,d,c],i)=>
+  b(x,.75+i*1.05,d,1.9,1.05,1.9,c));
+ b(-8.9,.55,243.4,1.5,.5,.6,0xc98d4e);b(-8.9,1.05,242.9,.55,.75,.5,0xe8c493);
+ b(-8.9,.32,243.4,.16,.5,1.7,0x9a6130);b(-8.9,1.45,242.75,.4,.35,.4,0x8a5a3a);
+ sign('学前教育 · 积木乐园',-6.9,3.9,240,5.6,.85,PI/2,'#ffffff','#e83a30');
+ guide(-6.3,231,'积木乐园',0xe83a30,'#e83a30');
+ // 故事角（绘本书架+小椅子）
+ b(7.6,1.7,430,.5,3.4,5.4,0xc98d4e);
+ for(let r=0;r<3;r++)for(let i=0;i<6;i++)
+  b(7.3,.75+r*1.05,428.1+i*.76,.34,.88,.6,[0xe83a30,0xffc93c,0x58b368,0x2f66b8,0xff9db0,0x7a4fd0][(i+r)%6]);
+ for(const v of [-1.6,0,1.6]){b(6.3,.45,430+v,.85,.14,.85,0xff9db0);b(6.3,.2,430+v,.6,.4,.6,wood)}
+ sign('故事角 · 绘本',6.9,3.85,430,4.4,.78,-PI/2,'#ffffff','#2aa8a0');
+ guide(6.3,422,'故事角',0x2aa8a0,'#2aa8a0');
+ // 钢琴教室（三角钢琴+琴凳）
+ b(-7.6,1.05,500,2.2,.55,3.4,0x242b37);b(-7.6,1.55,499.2,2,.45,1.6,0x33303e);
+ for(let i=0;i<8;i++)b(-6.62,1.18,498.85+i*.34,.16,.1,.28,0xffffff);
+ for(const [u,v] of [[-.85,-1.4],[.85,-1.4],[0,1.45]])b(-7.6+u,.4,500+v,.18,.8,.18,0x242b37);
+ b(-6.1,.55,500,.9,.16,1.6,0x33303e);
+ sign('钢琴教室',-6.9,2.9,500,4.2,.78,PI/2,'#fff3c4','#242b37');
+ guide(-6.3,492,'钢琴教室',0x33303e,'#33303e');
+ // 社团招新横幅
+ arch(620,'社团招新 · 青春飞扬',0x7a4fd0,'#7a4fd0');
+ // 舞蹈房（镜面墙+把杆）
+ b(7.5,2,760,.25,3.6,6.4,'pane2');b(7.5,3.95,760,.45,.24,6.8,wood);
+ b(6.85,1.25,760,.12,.12,6,steel);
+ for(const v of [-2.8,2.8])b(7.15,.62,760+v,.7,.12,.12,steel);
+ sign('舞蹈房',7.3,3.35,760,3.6,.75,-PI/2,'#ffffff','#c93a2e');
+ guide(6.3,752,'舞蹈房',0xc93a2e,'#c93a2e');
+ // 手工教室（长桌+彩纸剪刀示意）
+ b(-7.2,.78,900,1.9,.16,6.2,0xe8c493);
+ for(const v of [-2.7,2.7])b(-7.2,.38,900+v,1.6,.76,.18,0x6b4a2a);
+ [0xff9db0,0xfff3b0,0x7fd0ff,0xd8f3c5,0xffc7d1].forEach((c,i)=>
+  b(-7.2,.92,897.8+i*1.1,1.25,.07,.95,c));
+ b(-7.2,1.25,902.6,.5,.5,.5,0xe8641e);
+ sign('手工教室',-6.55,2.6,900,4.2,.78,PI/2,'#ffffff','#e8641e');
+ guide(-6.3,892,'手工教室',0xe8641e,'#e8641e');
+ // 幼师技能横幅
+ arch(980,'幼师技能 · 展风采',0xc93a2e,'#c93a2e');
 
 }
 
@@ -4606,7 +4664,7 @@ function makeRoadItems(){
   const d=wrap(nextRow);
   if(d>1177||d<24){
    const line=nextRow-d+(d<24?0:LAP);
-   for(let j=-4;j<6;j++)take('fish',[0,-1,1,-.5,.5][(j+4)%5],line+j*3.18+(j%2?.7:-.5),j%3===0?.85:0);
+   for(let j=-4;j<6;j++)take('fish',[0,-1,1,0,-1][(j+4)%5],line+j*3.18+(j%2?.7:-.5),j%3===0?.85:0); // 吃食居车道正中
    nextRow=line+29;continue
   }
   const bend=abs(routePoint(d).k)>.007;
@@ -4629,10 +4687,10 @@ function makeRoadItems(){
   fishLane=lanes[rowIndex===0?0:floor(Math.random()*lanes.length)];
   // 吃食错落散布：斜线引导变道/之字/小簇/疏排/弧线五种轮换，车道错开、间距疏密不一、高度三档混排
   const dir=fishLane<=0?1:-1,other=lanes.find(n=>n!==fishLane)??fishLane;
-  const jit=()=>(Math.random()-.5)*1.1,side=()=>(Math.random()-.5)*.7;
+  const jit=()=>(Math.random()-.5)*1.1;
   let slots;
-  if(rowIndex>2&&rowIndex%4===1){ // 弧线跳吃，中间可放课本
-   slots=[[-1,-2.6,1],[0,0,1.45],[1,2.6,1]].map(([a,b,c])=>[lane+a*.55+side()*.4,b+jit()*.5,c]);
+  if(rowIndex>2&&rowIndex%4===1){ // 弧线跳吃，中间可放课本；吃食居车道正中
+   slots=[[-1,-2.6,1],[0,0,1.45],[1,2.6,1]].map(([a,b,c])=>[lane+a,b+jit()*.5,c]);
   }else switch(rowIndex%5){
    case 0:slots=[[fishLane-dir,-4.6,0],[fishLane,-1.5,0],[fishLane+dir,1.6,.85],[fishLane+dir,4.8,0]];break; // 斜线
    case 1:slots=[[fishLane,-5,0],[other,-1.7,.85],[fishLane,1.7,0],[other,5.1,1.65]];break; // 之字
@@ -4642,8 +4700,8 @@ function makeRoadItems(){
   }
   const special=floor(slots.length/2);
   slots.forEach(([ln,off,alt],j)=>{
-   let L=clamp(ln+side(),-1.25,1.25);
-   if(abs(off)<1.5&&obsLanes.includes(Math.round(L)))L=fishLane+side()*.4; // 障碍同排不放吃食，留安全吃法
+   let L=clamp(Math.round(ln),-1,1); // 吃食放道路中间：横向吸附到所在车道正中，不贴边不偏道
+   if(abs(off)<1.5&&obsLanes.includes(L))L=fishLane; // 障碍同排不放吃食，留安全吃法
    const isGold=rowIndex%37===20&&j===special;
    const isStudy=(rowIndex%3===0||(rowIndex>2&&rowIndex%4===1&&rowIndex%8===5))&&j===special;
    take(isGold?'goldfish':isStudy?(rowIndex%8===5&&rowIndex%4===1?'book':study[(rowIndex/3|0)%3]):'fish',
@@ -4660,7 +4718,8 @@ function makeRoadItems(){
 }
 let travel=0,lane=0,x=0,height=0,vy=0,points=0,lives=3,maxLives=3,speed=0,invincible=0,slow=0,elapsed=0,stride=0;
 let boards=3,boardOn=false,magnetT=0,doubleT=0,shieldOn=false,shoesT=0,chillToastShown=false;
-let fishRun=0,studyRun=0,studyToastShown=false,wallToastShown=false,streak=0,eggSeen=new Set();const stamps=new Set();let stampFull=false;
+let fishRun=0,studyRun=0,studyToastShown=false,wallToastShown=false,streak=0,eggSeen=new Set(),hitCount=0;const stamps=new Set();let stampFull=false;
+const titleName=()=>hitCount>=7?'📚 重修':hitCount>=5?'📝 补考':hitCount>=3?'😅 挂科':hitCount>=1?'😌 险过':'🏆 满分学霸';
 let keys=(()=>{const v=readSave('calico-campus-keys');if(v===null){writeSave('calico-campus-keys',1);return 1}const n=Number(v);return Number.isSafeInteger(n)&&n>=0?n:0})();
 function saveKeys(){writeSave('calico-campus-keys',keys);updateKeyBadge()}
 function updateKeyBadge(){$('keyBadge').innerHTML=ico('key')+'×'+keys}
@@ -4683,8 +4742,8 @@ try{best=Number(localStorage.getItem('calico-campus-high'))||0}catch{}
 function reset(){
  while(stuff.length)recycle(stuff.length-1);
  travel=lane=x=height=vy=points=speed=invincible=slow=elapsed=stride=intro=shake=jumpBuffer=gameClock=0;
- lives=maxLives=diff()[4];shown=-1;boards=3;boardOn=false;chillToastShown=false;magnetT=doubleT=shoesT=0;shieldOn=false;fishRun=studyRun=streak=0;studyToastShown=wallToastShown=beamToastShown=wideToastShown=false;slideCombo=0;slideT=slideK=0;slidePend=false;eggSeen.clear();stamps.clear();stampFull=false;updateStampBadge();updateKeyBadge();newRoute();nextRow=29;rowIndex=0;
- take('fish',0,7);take('fish',-.6,10.6,.85);take('fish',.5,14.2);take('fish',0,17.9);take('fish',-1,22.45,.85);makeRoadItems();updateStats();
+ lives=maxLives=diff()[4];shown=-1;boards=3;boardOn=false;chillToastShown=false;magnetT=doubleT=shoesT=0;shieldOn=false;fishRun=studyRun=streak=hitCount=0;studyToastShown=wallToastShown=beamToastShown=wideToastShown=false;slideCombo=0;slideT=slideK=0;slidePend=false;eggSeen.clear();stamps.clear();stampFull=false;updateStampBadge();updateKeyBadge();newRoute();nextRow=29;rowIndex=0;
+ take('fish',0,7);take('fish',-1,10.6,.85);take('fish',1,14.2);take('fish',0,17.9);take('fish',-1,22.45,.85);makeRoadItems();updateStats();
  for(let p of particles)p.life=0;
  gesture=null;updatePowerHud();
 }
@@ -4778,6 +4837,7 @@ function overlay(over){
  }
  $('pause').hidden=true;$('homeBtn').hidden=true;$('menuBtn').hidden=true;$('boardBtn').hidden=true;$('modal').hidden=false;$('revive').hidden=true;
  $('lapResult').textContent=laps+' 圈';$('stampResult').textContent=stamps.size+' / '+stations.length+' 章';
+ $('titleResult').textContent=titleName()+'（撞了 '+hitCount+' 次）';
  $('cardBox').hidden=!over;if(over)drawCard();
  $('landmark').hidden=true;$('celebrate').hidden=true;
  $('result').textContent=over?petName()+'的本次成绩 · '+diffName()+'模式':'暂停游戏';
@@ -4794,7 +4854,7 @@ function showRevive(){
  const btn=$('reviveBtn');
  btn.innerHTML=ico('key')+'用钥匙复活 ×'+keys;
  btn.disabled=keys<=0;
- $('reviveHint').textContent=keys>0?'复活后原地继续，分数距离不清零':'没有钥匙了，赛道上和集齐十一章都能拿到';
+ $('reviveHint').textContent=(hitCount>=3?'本局称号已是「'+titleName()+'」，复活还能翻盘！':'')+(keys>0?'复活后原地继续，分数距离不清零':'没有钥匙了，赛道上和集齐十一章都能拿到');
  $('revive').hidden=false;
  const arc=$('reviveArc'),C=2*Math.PI*40;arc.style.strokeDasharray=C;
  reviveEnd=performance.now()+5000;
@@ -4880,7 +4940,7 @@ function drawCard(){
  g.fillText(petName()+'跑校园',540,150);
  g.font='700 40px "PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle='#8a5a33';
  g.fillText(collegeId+' · 青岛幼儿师范高等专科学校胶州校区',540,212);
- const rows=[['分数',points],['距离',floor(travel)+' 米'],['完成圈数',laps+' 圈'],['小鱼干',fishRun+' 条'],['学习元素',studyRun+' 件'],['地标集章',stamps.size+' / '+stations.length+' 章'],['学院',collegeId+' · '+petName()]];
+ const rows=[['分数',points],['距离',floor(travel)+' 米'],['完成圈数',laps+' 圈'],['小鱼干',fishRun+' 条'],['学习元素',studyRun+' 件'],['地标集章',stamps.size+' / '+stations.length+' 章'],['本局称号',titleName()+'（撞了 '+hitCount+' 次）'],['学院',collegeId+' · '+petName()]];
  g.fillStyle='#fff6cf';g.strokeStyle='#814c2a';g.lineWidth=6;
  const bx=140,bw=800,by=898,bh=rows.length*47+30;
  g.beginPath();g.roundRect(bx,by,bw,bh,26);g.fill();g.stroke();
@@ -4920,7 +4980,7 @@ $('start').onclick=$('again').onclick=begin;
 let menuWasPlay=false;
 function updateSummary(){
  const c=COLLEGES.find(([n])=>n===collegeId)||COLLEGES[0];
- $('editionBadge').textContent=c[1]+' '+c[0]+' · '+petName()+' · '+diffName();
+ $('editionBadge').textContent='青岛幼师 · '+c[1]+' '+c[0]+' · '+petName()+' · '+diffName();
 }
 function applyCollege(){
  const c=COLLEGES.find(([n])=>n===collegeId)||COLLEGES[0];
@@ -4994,6 +5054,15 @@ $('menuHome').onclick=()=>{$('menu').hidden=true;goHome()};
 $('menuSound').onclick=()=>{$('sound').click();refreshMenu()};
 $('menuSeason').onclick=()=>{$('season').click();refreshMenu()};
 $('menuTime').onclick=()=>{$('time').click();refreshMenu()};
+let badgeTaps=0;
+$('editionBadge').addEventListener('click',()=>{
+ if(mode!=='title')return;
+ if(++badgeTaps<3)return;
+ badgeTaps=0;
+ powerToast('🎆 青幼加油！小花猫冲冲冲');
+ burst(0,2.2,12,1,42);
+ [784,988,1319,1568].forEach((f,i)=>tone(f,f*1.02,.3,.06,i*.09,'triangle'));
+});
 let logoTaps=0;
 document.querySelector('#splash h1').addEventListener('click',()=>{
  if(mode!=='title')return;
@@ -5239,7 +5308,8 @@ function hit(o){
   $('hurt').animate([{opacity:.55},{opacity:0}],{duration:420});
   powerToast(byShield?'护盾挡下了！':'滑板碎了，保住一条命！');return
  }
- lives--;o.used=true;invincible=1.6;slow=1.37;shake=.32;speed*=.36;
+ lives--;hitCount++;o.used=true;invincible=1.6;slow=1.37;shake=.32;speed*=.36;
+ if(hitCount===3)powerToast('😅 撞了 3 次，本局称号：挂科');
  updateStats();burst(x,.68,o.d,2,25);tone(167,49,.28,.09,0,'triangle');
  $('hurt').animate([{opacity:1},{opacity:0}],{duration:510});
  if(lives===0)showRevive()
@@ -5254,6 +5324,8 @@ const EGG_SPOTS=[
  [206,'信息学院：Hello World！',10],
  [695,'公寓门口的一对，甜度 +10',10],
  [1118,'喷泉旁的一对，甜度 +10',10],
+ [666,'666 米！顺顺顺 +66',66],
+ [888,'夜空流星，许个愿 +88',88],
 ];
 let dustTime=0;
 function simulate(dt){
@@ -5274,6 +5346,7 @@ function simulate(dt){
  if(floor(travel)!==shown){digits('distance',shown=floor(travel));updateRoute()}
  makeRoadItems();
  for(const [at,msg,bonus] of EGG_SPOTS){
+  if(at===888&&!night)continue; // 流星彩蛋只在夜晚
   const lapAt=at+floor(travel/LAP)*LAP;
   if(travel>=lapAt&&travel<lapAt+26&&!eggSeen.has(lapAt)){
    eggSeen.add(lapAt);points+=bonus;digits('score',points);powerToast(msg);
@@ -5295,7 +5368,8 @@ function simulate(dt){
   if(o.kind==='widebeam'&&!o.passed&&gap<0){
    o.passed=true;
    if(slideT>0&&height<.5){
-    slideCombo++;const bonus=min(slideCombo,3)*10;points+=bonus;digits('score',points);
+    slideCombo++;const bonus=min(slideCombo,3)*10+(slideCombo===3?30:0);points+=bonus;digits('score',points);
+    if(slideCombo===3)powerToast('🏆 滑铲大师！连钻三杆 +30');
     const sp=$('slidePoint');sp.textContent=slideCombo>1?'滑铲'+slideCombo+'连 +'+bonus:'滑铲 +'+bonus;
     sp.animate([{transform:'translate(-50%,0) scale(.85)',opacity:1},{transform:'translate(-50%,-8vh) scale(1.08)',opacity:0}],{duration:1250,easing:'ease-out'});
     burst(x,.5,o.d,1,16);tone(660,990,.16,.055,0,'triangle')
