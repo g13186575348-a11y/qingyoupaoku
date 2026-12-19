@@ -245,7 +245,21 @@ body.night #hint i{background:#fff}
 }
 @media(max-width:850px) and (orientation:landscape){#controls .slab{padding:0;min-width:var(--hud)}#controls .slab span,#controls .chev{display:none}}
 </style>
-<style>@media (pointer:coarse){:root{--hud:clamp(46px,6.25vmin,68px)}}</style></head>
+<style>@media (pointer:coarse){:root{--hud:clamp(46px,6.25vmin,68px)}}
+#boardBtn{position:fixed;left:max(var(--pad),env(safe-area-inset-left));bottom:max(var(--pad),env(safe-area-inset-bottom));z-index:6;width:72px;height:72px;flex-direction:column;gap:0;font-size:15px;font-weight:900}
+#boardBtn svg{height:34px}
+#boardBtn .cnt{font-size:15px;line-height:1}
+#boardBtn.off{filter:grayscale(1);opacity:.45}
+#boardBtn.on{outline:3px solid #ffca27;outline-offset:2px}
+#powerHud{position:fixed;left:max(var(--pad),env(safe-area-inset-left));top:calc(max(var(--pad),env(safe-area-inset-top)) + var(--hud)*2 + 22px);z-index:5;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+.powerChip{display:flex;align-items:center;gap:7px;padding:5px 10px 5px 6px;font-size:14px;font-weight:900;min-height:36px}
+.powerChip svg{height:24px}
+.powerChip .bar{width:64px;height:9px;background:#0003;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.powerChip .bar i{display:block;height:100%;background:#ffca27}
+#powerToast{position:fixed;left:50%;top:21%;translate:-50% 0;z-index:7;padding:10px 20px;font-size:clamp(17px,2.6vmin,24px);font-weight:900;pointer-events:none;white-space:nowrap}
+#modal #homeModal{width:90%;margin:12px auto 0;height:52px;font-size:20px;font-weight:900;gap:.4em}
+@media(max-width:650px) and (orientation:portrait){#controls{flex-wrap:wrap;justify-content:flex-end;max-width:calc(var(--hud)*5 + 24px)}#boardBtn{width:68px;height:68px}}
+</style></head>
 <body>
 <canvas id="land" aria-label="小花猫跑校园游戏场景"></canvas>
 <div id="hud">
@@ -260,6 +274,7 @@ body.night #hint i{background:#fff}
     <button id="time" class="slab" aria-label="切换昼夜"></button>
     <button id="sound" class="slab iconBtn" aria-label="声音"></button>
     <button id="pause" class="slab iconBtn" aria-label="暂停" hidden><span data-icon="pause"></span></button>
+    <button id="homeBtn" class="slab iconBtn" aria-label="返回首页" title="返回首页" hidden><span data-icon="home"></span></button>
   </div>
 </div>
 <div id="splash">
@@ -310,6 +325,9 @@ body.night #hint i{background:#fff}
   </footer>
  </div>
 </dialog>
+<button id="boardBtn" class="slab" aria-label="激活滑板" title="滑板：双击屏幕或点这里" hidden></button>
+<div id="powerHud" hidden></div>
+<div id="powerToast" class="slab" role="status" hidden></div>
 <div id="hurt"></div><div id="point">+10</div>
 <div id="modal" hidden>
   <div class="frame" role="dialog" aria-modal="true" aria-labelledby="result">
@@ -326,6 +344,7 @@ body.night #hint i{background:#fff}
 </div>
 
     <button id="again" class="slab action"></button>
+    <button id="homeModal" class="slab"><span data-icon="home"></span>返回首页</button>
   </div>
 </div>
 <script>
@@ -347,6 +366,12 @@ const icons={
  mute:['......OO.......','.....OOO.......','....OOOO.......','...OOOOO.OO..OO','OOOOOOOO..OOOO.','OOOOOOOO...OO..','OOOOOOOO...OO..','OOOOOOOO..OOOO.','...OOOOO.OO..OO','....OOOO.......','.....OOO.......','......OO.......'],
  play:['OO.........','OOOO.......','OOOOOO.....','OOOOOOOO...','OOOOOOOOOO.','OOOOOOOOOOO','OOOOOOOOOO.','OOOOOOOO...','OOOOOO.....','OOOO.......','OO.........'],
  pause:Array(11).fill('OOOO...OOOO'),
+ home:['......OO......','.....ORRO.....','....ORRRRO....','...ORRRRRRO...','..ORRRRRRRRO..','.OOOOOOOOOOOO.','..OHHHHHHHHO..','..OHHHOOOHHO..','..OHHHOOOHHO..','..OHHHOOOHHO..','..OOOOOOOOOO..'],
+ board:['..............','..............','..OOOOOOOOOO..','.OGggggggggGO.','OGGGGGGGGGGGGO','.OOOOOOOOOOOO.','...OO......OO.','..OOOO....OOOO'],
+ magnet:['.OOO......OOO.','OHHHO....OHHHO','ORHRO....ORHRO','ORRRRO..ORRRRO','ORRRRO..ORRRRO','ORRRRO..ORRRRO','.ORRRROORRRRO.','..ORRRRRRRRO..','...OOOOOOOO...'],
+ double:['....OOOOOO....','..OOYYYYYYOO..','..OYHHHHHHYO..','.OYHOOOOOOHYO.','.OYO......OYO.','.OYO..OO..OYO.','.OYO.OOOO.OYO.','.OYO..OO..OYO.','.OYO......OYO.','.OYHOOOOOOHYO.','..OYHHHHHHYO..','..OOYYYYYYOO..','....OOOOOO....'],
+ shield:['..OOOOOOOOOO..','.OBBBBBBBBBBO.','OBBHHHHHHHHBBO','OBBHBBBBBBBHBO','OBHBBYYYYBBHBO','OBHBBYYYYBBHBO','OBHBBBBBBBBHBO','.OBBBBBBBBBBO.','.OBBBBBBBBBBO.','..OBBBBBBBBO..','...OBBBBBBO...','....OBBBBO....','.....OBBO.....','......OO......'],
+ shoes:['..............','....OO........','...ORRO.......','...ORRO.......','...ORROO......','...ORRRROO....','..ORRRRRRROO..','.ORRRRRRRRRRO.','OHHHHHHHHHHHHO','OOOOOOOOOOOOOO'],
  chev:['OOOOOOOOO','.OOOOOOO.','..OOOOO..','...OOO...','....O....'],
  right:['....OO..','.....OO.','......OO','OOOOOOOO','OOOOOOOO','......OO','.....OO.','....OO..'],
  hand:['......OO........','.....OHH O.......','.....OHH O.......','.....OHH OOO.....','.....OHH OHHOO...','.....OHH OHH OHO..','..OO.OHHHHH OHO O.','.OHHO OHHHHHHH OHO','.OHHHOHHHHHHHHHO','..OHHHHHHHHHHHHO','...OHHHHHHHHHHHO','....OHHHHHHHHHO.','.....OHHHHHHHO..','.....OOOOOOOO...'].map(r=>r.replaceAll(' ',''))};
@@ -2647,6 +2672,20 @@ function model(kind){
    let x=-.4+k*.246;add(x,.52,.75,.063,.34,.04,0x7f461e);add(x,.63,.75,.18,.078,.038,0x7f461e);add(x,.7,.75,.104,.074,.038,0x7f461e)
   }
   box(.44,.072,.045,0x7f461e,.298,.757)
+ }else if(kind==='board'){
+  box(1.9,.14,.62,0x14b8a6,.28);box(1.9,.07,.2,0xff8b21,.4);box(1.7,.06,.5,0x0f766e,.2);
+  for(let s of [-1,1]){add(s*.62,.12,.24,.34,.24,.12,0x33303e);add(s*.62,.12,-.24,.34,.24,.12,0x33303e)}
+ }else if(kind==='magnet'){
+  for(let s of [-1,1]){add(s*.42,.62,0,.44,1.1,.44,0xe5322d);add(s*.42,1.28,0,.44,.24,.44,0xfff7df)}
+  box(1.28,.44,.44,0xe5322d,.02)
+ }else if(kind==='double'){
+  box(1.15,1.15,.3,0xffc21c,.05);box(.92,.92,.34,0xffdf4d,.16);
+  add(0,.62,.2,.2,.72,.06,0xb45309);add(0,.62,.2,.62,.2,.06,0xb45309)
+ }else if(kind==='shield'){
+  box(1.25,1.05,.3,0x2563eb,.42);box(1.0,.8,.34,0x38bdf8,.55);
+  add(0,.34,.2,.72,.62,.06,0xffdf4d);add(-.3,.16,0,.34,.4,.3,0x2563eb);add(.3,.16,0,.34,.4,.3,0x2563eb)
+ }else if(kind==='shoes'){
+  for(let s of [-1,1]){add(s*.34,.34,-.18,.5,.62,.95,0xe5322d);add(s*.34,.16,.34,.52,.3,.62,0xff5250);add(s*.34,.05,0,.56,.12,1.5,0xfff7df)}
  }else{
   for(let s of [-1,1])add(s*.86,.066,s*.14,.68,.063,1.23,0x2463aa);
   box(1.58,.065,2.08,0x186eb7,.036);box(1.43,.066,1.86,0x3fbfe9,.056);box(2.21,.065,1.21,0x4cbef1,.061);
@@ -2913,7 +2952,8 @@ const shade=blob(2.84,3.75,.73,0x572f29);
 scene.add(cat.root,shade);
 const pawLight=new THREE.PointLight(0xffdbad,0,8,1.7);scene.add(pawLight);
 const models={},pools={},obstacles=['barrier','crate','puddle'];
-const kinds=['fish',...obstacles],propMatrix=new THREE.Matrix4();
+const powers=['board','magnet','double','shield','shoes'];
+const kinds=['fish',...obstacles,...powers],propMatrix=new THREE.Matrix4();
 for(const k of kinds){models[k]=model(k);pools[k]=[]}
 const propShadows=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial({
  color:0x562e27,map:softTexture,transparent:true,opacity:.53,depthWrite:false
@@ -3037,7 +3077,7 @@ function paintProps(d){
  for(const o of stuff){
   const dz=o.d-travel;
   if(o.used||dz>(software?57:78)||dz< -7)continue;
-  const fish=o.kind==='fish';
+  const fish=o.kind==='fish'||powers.includes(o.kind);
   const q=routePoint(o.d,o.x);
   tmp.scale.set(1,1,1);tmp.position.set(q.x,0,q.z);tmp.rotation.set(0,-q.a,0);
   if(fish){
@@ -3083,25 +3123,75 @@ function makeRoadItems(){
   if(rowIndex>2&&rowIndex%4===1){
    for(let j=-1;j<=1;j++)take('fish',lane,nextRow+j*2.4,1.45-abs(j)*.45);
   }else for(let j=-1;j<3;j++)take('fish',fishLane,nextRow+j*(bend?2.64:3.05));
+  if(rowIndex===6)take('magnet',fishLane,nextRow+8);
+  else if(rowIndex===9)take('board',fishLane,nextRow+8);
+  else if(rowIndex>9&&rowIndex%9===4)take(powers[1+((rowIndex/9|0)%4)],fishLane,nextRow+8);
+  else if(rowIndex>9&&rowIndex%15===7)take('board',fishLane,nextRow+8);
   nextRow+=gap;rowIndex++;
  }
 }
 let travel=0,lane=0,x=0,height=0,vy=0,points=0,lives=3,speed=0,invincible=0,slow=0,elapsed=0,stride=0;
+let boards=3,boardOn=false,magnetT=0,doubleT=0,shieldOn=false,shoesT=0;
 let mode='title',intro=0,shake=0,jumpBuffer=0,best=0,shown=-1,gameClock=0;
 try{best=Number(localStorage.getItem('calico-campus-high'))||0}catch{}
 function reset(){
  while(stuff.length)recycle(stuff.length-1);
  travel=lane=x=height=vy=points=speed=invincible=slow=elapsed=stride=intro=shake=jumpBuffer=gameClock=0;
- lives=3;shown=-1;newRoute();nextRow=29;rowIndex=0;
+ lives=3;shown=-1;boards=3;boardOn=false;magnetT=doubleT=shoesT=0;shieldOn=false;newRoute();nextRow=29;rowIndex=0;
  for(let i=0;i<4;i++)take('fish',0,7+i*3.38);
  take('fish',-1,22.45);makeRoadItems();updateStats();
  for(let p of particles)p.life=0;
- gesture=null;
+ gesture=null;updatePowerHud();
 }
 function updateStats(){
  digits('score',points);digits('distance',shown=floor(travel));
  Array.from($('lives').children).forEach((e,i)=>e.classList.toggle('empty',i>=lives));
  $('lives').setAttribute('aria-label','剩余爱心 '+lives);
+}
+const powerMeta={magnet:['磁铁吸鱼干',8],double:['双倍分',10],shoes:['弹跳鞋',10],shield:['护盾',0]};
+let toastTimer=0;
+function powerToast(text){
+ const t=$('powerToast');t.textContent=text;t.hidden=false;
+ t.animate([{transform:'translateY(8px) scale(.92)',opacity:0},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'});
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,1700)
+}
+function updatePowerHud(){
+ const btn=$('boardBtn');
+ btn.innerHTML=ico('board')+'<span class="cnt">滑板 ×'+boards+'</span>';
+ btn.classList.toggle('off',boards<=0&&!boardOn);btn.classList.toggle('on',boardOn);
+ btn.setAttribute('aria-label',boardOn?'滑板已激活':'激活滑板，剩余 '+boards+' 个');
+ const act=[];
+ if(magnetT>0)act.push(['magnet',magnetT/8]);
+ if(doubleT>0)act.push(['double',doubleT/10]);
+ if(shoesT>0)act.push(['shoes',shoesT/10]);
+ if(shieldOn)act.push(['shield',1]);
+ const hud=$('powerHud');hud.hidden=!act.length||mode==='title';
+ hud.innerHTML=act.map(([k,f])=>'<div class="powerChip slab" data-power="'+k+'">'+ico(k)+powerMeta[k][0]+'<span class="bar"><i style="width:'+Math.round(f*100)+'%"></i></span></div>').join('')
+}
+function refreshPowerBars(){
+ const vals={magnet:magnetT/8,double:doubleT/10,shoes:shoesT/10,shield:1};
+ let dirty=false;
+ document.querySelectorAll('#powerHud .powerChip').forEach(ch=>{
+  const f=vals[ch.dataset.power];
+  if(f<=0)dirty=true;else ch.querySelector('.bar i').style.width=Math.round(f*100)+'%'
+ });
+ if(dirty)updatePowerHud()
+}
+function activateBoard(){
+ if(mode!=='play'||boardOn)return;
+ if(boards<=0){powerToast('没有滑板啦');tone(240,180,.15,.04);return}
+ boards--;boardOn=true;updatePowerHud();powerToast('滑板激活！撞一次不死');
+ tone(392,784,.22,.055,0,'triangle');burst(x,.3,travel,1,14)
+}
+function collectPower(o){
+ o.used=true;burst(o.x,1.1,o.d,1,16);
+ if(o.kind==='board'){boards++;powerToast('滑板 +1（共 '+boards+' 个）')}
+ else if(o.kind==='magnet'){magnetT=8;powerToast('磁铁！小鱼干飞过来')}
+ else if(o.kind==='double'){doubleT=10;powerToast('双倍分！一条鱼干 20 分')}
+ else if(o.kind==='shield'){shieldOn=true;powerToast('护盾！挡一次撞击')}
+ else if(o.kind==='shoes'){shoesT=10;powerToast('弹跳鞋！跳得更高')}
+ tone(659,988,.18,.055,0,'triangle');tone(988,1319,.2,.045,.07,'triangle');
+ updatePowerHud()
 }
 let ac=null,soundOn=true;
 function initAudio(){
@@ -3127,9 +3217,9 @@ $('time').onclick=()=>{night=!night;weather();tap()};
 function begin(){
  if(mode==='pause'){
   $('landmark').hidden=gameClock-placeStart>=2.36;$('celebrate').hidden=gameClock-partyStart>2.9;
-  mode='play';$('modal').hidden=true;$('pause').hidden=false;tap();return
+  mode='play';$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();tap();return
  }
- reset();mode='play';still.hidden=true;renderer.shadowMap.enabled=!software;solid.needsUpdate=true;if(software){scale=.89;resize()}$('splash').hidden=$('modal').hidden=true;$('pause').hidden=false;
+ reset();mode='play';still.hidden=true;renderer.shadowMap.enabled=!software;solid.needsUpdate=true;if(software){scale=.89;resize()}$('splash').hidden=$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();
  $('hurt').getAnimations().forEach(a=>a.cancel());$('point').getAnimations().forEach(a=>a.cancel());
  initAudio();[523,659,784,1047].forEach((n,i)=>tone(n,n,.18,.055,i*.066,'triangle'));
 }
@@ -3139,7 +3229,7 @@ function overlay(over){
   if(points>best){best=points;try{localStorage.setItem('calico-campus-high',String(best))}catch{}}
   ;[523,440,392,262].forEach((n,i)=>tone(n,n*.98,.3,.065,i*.136,'triangle'))
  }
- $('pause').hidden=true;$('modal').hidden=false;
+ $('pause').hidden=true;$('homeBtn').hidden=true;$('boardBtn').hidden=true;$('modal').hidden=false;
  $('lapResult').textContent=laps+' 圈';$('landmark').hidden=true;$('celebrate').hidden=true;
  $('result').textContent=over?'本次成绩':'暂停游戏';
  $('total').textContent=points;$('length').textContent=floor(travel)+' m';
@@ -3148,6 +3238,17 @@ function overlay(over){
 }
 $('start').onclick=$('again').onclick=begin;
 $('pause').onclick=()=>{if(mode==='play')overlay(false)};
+function goHome(){
+ if(mode==='title')return;
+ reset();mode='title';gesture=null;
+ $('modal').hidden=true;$('pause').hidden=true;$('homeBtn').hidden=true;$('boardBtn').hidden=true;
+ $('landmark').hidden=true;$('celebrate').hidden=true;$('routePanel').hidden=true;$('powerToast').hidden=true;
+ $('splash').hidden=false;$('start').hidden=false;$('hint').hidden=false;$('loading').hidden=true;
+ still.hidden=false;stillDirty=true;updatePowerHud();tap()
+}
+$('homeBtn').onclick=goHome;
+$('homeModal').onclick=goHome;
+$('boardBtn').onclick=activateBoard;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&!closet.open)overlay(false)});
 function move(dir){
  if(mode!=='play')return;
@@ -3167,7 +3268,8 @@ addEventListener('keydown',e=>{
  if(k==='KeyA'||k==='ArrowLeft')move(-1);
  if(k==='KeyD'||k==='ArrowRight')move(1);
  if(k==='Space'||k==='ArrowUp')jump();
- if(k==='KeyP'||k==='Escape')overlay(false)
+ if(k==='KeyP'||k==='Escape')overlay(false);
+ if(k==='KeyB')activateBoard()
 });
 let gesture=null;
 canvas.addEventListener('pointerdown',e=>{
@@ -3183,7 +3285,17 @@ function swipe(e){
  gesture=null
 }
 canvas.addEventListener('pointermove',swipe);
-canvas.addEventListener('pointerup',e=>{swipe(e);if(gesture?.id===e.pointerId)gesture=null});
+let lastTap=0;
+canvas.addEventListener('pointerup',e=>{
+ const g=gesture;swipe(e);
+ if(g&&g.id===e.pointerId){
+  gesture=null;
+  if(mode==='play'&&max(abs(e.clientX-g.x),abs(e.clientY-g.y))<24){
+   const now=performance.now();
+   if(now-lastTap<520){activateBoard();lastTap=0}else lastTap=now
+  }
+ }
+});
 canvas.addEventListener('pointercancel',()=>gesture=null);
 document.querySelectorAll('button').forEach(button=>button.addEventListener('pointerup',()=>button.blur()));
 // 樱花、萤光、落叶与雪
@@ -3225,14 +3337,32 @@ function sparks(dt,d){
  fx.count=index;
  if(index)fx.instanceColor.needsUpdate=fx.instanceMatrix.needsUpdate=true
 }
+const boardMesh=new THREE.Group(),shieldMesh=new THREE.Mesh(
+ new THREE.SphereGeometry(1.55,20,14),
+ new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.22,depthWrite:false}));
+{
+ const part=(w,h,l,c,x,y,z)=>{const m=new THREE.Mesh(cube,new THREE.MeshLambertMaterial({color:c}));
+  m.scale.set(w,h,l);m.position.set(x,y,z);boardMesh.add(m)};
+ part(.98,.13,2.5,0x14b8a6,0,.16,0);part(.34,.06,2.5,0xff8b21,0,.25,0);part(.88,.1,2.3,0x0f766e,0,.07,0);
+ for(let a of[-1,1])for(let b of[-1,1])part(.16,.26,.4,0x33303e,a*.3,.02,b*.82);
+ boardMesh.visible=shieldMesh.visible=false;scene.add(boardMesh,shieldMesh)
+}
 function collect(o){
- points+=10;digits('score',points);o.used=true;saveCatch();
+ const gain=doubleT>0?20:10;points+=gain;digits('score',points);o.used=true;saveCatch();
  tone(988,1174,.12,.05);tone(1480,1568,.174,.035,.057);
  burst(o.x,1+o.alt,o.d,1,12);
- const p=$('point');p.style.left=(49+o.lane*min(25,14/camera.aspect))+'%';p.style.top=height>1?'32%':'48%';
+ const p=$('point');p.textContent='+'+gain;p.style.left=(49+o.lane*min(25,14/camera.aspect))+'%';p.style.top=height>1?'32%':'48%';
  p.animate([{transform:'translate(-50%,0)',opacity:1},{transform:'translate(-50%,-7vh)',opacity:0}],{duration:535,easing:'ease-out'})
 }
 function hit(o){
+ if(shieldOn||boardOn){
+  const byShield=shieldOn;
+  if(byShield)shieldOn=false;else boardOn=false;
+  o.used=true;invincible=1.6;shake=.25;speed*=.55;updateStats();updatePowerHud();
+  burst(x,.68,o.d,1,26);tone(523,262,.25,.07,0,'triangle');
+  $('hurt').animate([{opacity:.55},{opacity:0}],{duration:420});
+  powerToast(byShield?'护盾挡下了！':'滑板碎了，保住一条命！');return
+ }
  lives--;o.used=true;invincible=1.6;slow=1.37;shake=.32;speed*=.36;
  updateStats();burst(x,.68,o.d,2,25);tone(167,49,.28,.09,0,'triangle');
  $('hurt').animate([{opacity:1},{opacity:0}],{duration:510});
@@ -3242,11 +3372,12 @@ let dustTime=0;
 function simulate(dt){
  elapsed+=dt;gameClock+=dt;intro=smooth(min(1,elapsed/.74));slow=max(0,slow-dt);
  invincible=max(0,invincible-dt);shake=max(0,shake-dt);
+ magnetT=max(0,magnetT-dt);doubleT=max(0,doubleT-dt);shoesT=max(0,shoesT-dt);refreshPowerBars();
  const target=(10.6+min(travel*.009,6.8))*(1-.63*clamp(slow));
  speed+=(target-speed)*(1-Math.exp(-dt*6.8));
  travel+=speed*dt*intro;stride+=speed*dt*1.51;
  x+=clamp((lane*LANE-x)*(1-Math.exp(-dt*16)),-dt*15,dt*15);
- if(jumpBuffer>0&&height<=0){vy=10.7;jumpBuffer=0;tone(305,705,.19,.051,0,'triangle')}
+ if(jumpBuffer>0&&height<=0){vy=shoesT>0?14.6:10.7;jumpBuffer=0;tone(305,705,.19,.051,0,'triangle')}
  jumpBuffer-=dt;
  if(height>0||vy>0){
   height+=vy*dt-13*dt*dt;vy-=26*dt;
@@ -3255,12 +3386,17 @@ function simulate(dt){
  if(floor(travel)!==shown){digits('distance',shown=floor(travel));updateRoute()}
  makeRoadItems();
  for(let i=stuff.length-1;i>=0;i--){
-  const o=stuff[i],gap=o.d-travel;
+  const o=stuff[i];let gap=o.d-travel;
   if(gap< -11||o.used){recycle(i);continue}
+  if(o.kind==='fish'&&magnetT>0&&gap<15&&gap>-2){
+   o.x+=clamp(x-o.x,-dt*12,dt*12);if(gap>1.1)o.d-=dt*8;gap=o.d-travel
+  }
   if(gap>1.1)continue;
   const dx=abs(o.x-x);
   if(o.kind==='fish'){
    if(abs(gap)<.85&&dx<.99&&abs(height+.87-(o.alt+1.03))<1.48)collect(o)
+  }else if(powers.includes(o.kind)){
+   if(abs(gap)<.95&&dx<1.15&&height<1.7)collectPower(o)
   }else if(invincible<=0&&dx<(o.kind==='crate'?1.08:1.25)&&abs(gap)<(o.kind==='puddle'?.86:.56)&&height<(o.kind==='puddle'?.15:1.08)){
    hit(o);if(!lives)break
   }
@@ -3300,7 +3436,11 @@ function paint(dt){
  camera.updateProjectionMatrix();placeWorld(d);
  sky.position.copy(camera.position);skyline(t,p);glowLights(d);
  for(const animate of waterAnimations)animate(t,d);
- cat.root.position.set(subject.x,.042+height,subject.z);
+ cat.root.position.set(subject.x,.042+height+(boardOn?.26:0),subject.z);
+ boardMesh.visible=boardOn&&mode!=='title';
+ if(boardMesh.visible){boardMesh.position.set(subject.x,.02+height,subject.z);boardMesh.rotation.set(0,-center.a,-turn*.08)}
+ shieldMesh.visible=shieldOn&&mode!=='title';
+ if(shieldMesh.visible)shieldMesh.position.set(subject.x,1+height,subject.z);
  cat.root.rotation.set(0,.45+(PI-.45)*p-center.a-.24*turn,lean,'YXZ');
  cat.root.visible=mode!=='play'||invincible<=0||floor(invincible*10)%3!==1;
  cat.pose(t,stride,p,clamp(height/1.82),turn);
@@ -3358,6 +3498,8 @@ function loop(now){
  }
  paint(dt)
 }
+window.__catGame={state:()=>({mode,boards,boardOn,lives,points,travel:Math.floor(travel),magnetT,doubleT,shieldOn,shoesT}),
+ activateBoard,goHome,spawn:kind=>take(kind,lane,travel+2.2),hitTest:()=>hit({used:false,d:travel})};
 $('loading').hidden=true;$('start').hidden=$('hint').hidden=false;
 requestAnimationFrame(loop);
 }
