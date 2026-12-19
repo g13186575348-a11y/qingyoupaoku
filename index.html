@@ -3887,7 +3887,7 @@ function model(kind){
  }else if(kind==='fish'||kind==='goldfish'){
   // 金黄鱼干，深色轮廓和两侧鱼鳍
   const rows=['....OOOOOO......','..OOYYYYYYOO..OO','.OYYHHHYYYYYOOYO','OYHHYYYYYYYYYYYO','OYYOBYYYYYAAAYYO','OYYBOYYYYAAYYAAO','OYYYYYYYYYAAAYYO','.OAAAAAAAAAOOOYO','..OOAAAAAAO...OO','....OOOOOO......'];
-  const colors=kind==='goldfish'?{O:0xb8860b,Y:0xffd700,A:0xffb800,B:0x33171d,H:0xffffff}:{O:0xad4d14,Y:0xffcf17,A:0xff9416,B:0x33171d,H:0xfffccc};
+  const colors=kind==='goldfish'?{O:0xb8860b,Y:0xffd700,A:0xffb800,B:0x33171d,H:0xffffff}:{O:0x9c3d10,Y:0xffa51f,A:0xf96d00,B:0x33171d,H:0xffe9b0};
   rows.forEach((r,j)=>{
    for(let i=0;i<r.length;i++){
     let k=r[i],a=i;if(!colors[k])continue;
@@ -3954,11 +3954,11 @@ function model(kind){
   add(-.84,0,0,.18,.39,.39,0xc0c8d0);
   add(-1.07,0,0,.3,.37,.37,0xff9db0);
  }else if(kind==='apple'){
-  add(0,-.08,0,.98,.92,.88,0xe83a30);
+  add(0,-.08,0,.98,.92,.88,0xd92323);
   add(-.3,-.42,0,.42,.3,.7,0xc92a22);add(.3,-.42,0,.42,.3,.7,0xc92a22);
   add(-.26,.14,.45,.24,.32,.04,0xffb0a0);
   add(0,.52,0,.13,.38,.13,0x6b4a2a);
-  add(.3,.64,0,.48,.15,.27,0x58b368);
+  add(.34,.66,0,.62,.17,.3,0x3fae4a);add(.34,.6,.16,.5,.1,.06,0x2e8b3a);
  }else if(kind==='homework'){
   box(1.72,.32,1.28,0xc93a2e,0);
   box(1.56,.3,1.16,0xfff6dd,.32);
@@ -4526,16 +4526,23 @@ function paintProps(d){
   const q=routePoint(o.d,o.x);
   tmp.scale.set(1,1,1);tmp.position.set(q.x,0,q.z);tmp.rotation.set(0,-q.a,0);
   if(fish){
+   // 吃食缩小到约六成，判定半径保持原样；每种姿态不同，远处也能分清
+   const fs={fish:.6,goldfish:.68,book:.58,pencil:.6,apple:.6,magnet:.62,double:.62,shield:.62,shoes:.65,key:.7,board:.78}[o.kind]||1;
+   tmp.scale.set(fs,fs,fs);
    tmp.position.y=1.02+o.alt+.115*sin(gameClock*4+o.d*.45);
    tmp.rotation.y+=.59*sin(gameClock*2.9+o.d*.08);
-   tmp.rotation.z=.1*sin(gameClock*3+o.d)
+   tmp.rotation.z=.1*sin(gameClock*3+o.d);
+   if(o.kind==='pencil')tmp.rotation.z-=.48;        // 铅笔斜插
+   else if(o.kind==='book')tmp.rotation.z+=.16;     // 课本微倾
+   else if(o.kind==='apple')tmp.rotation.z+=.07*sin(gameClock*2.2+o.d); // 苹果轻晃，叶朝上
+   else if(o.kind==='goldfish')tmp.rotation.y+=.35*sin(gameClock*3.7+o.d) // 金鱼干摆得更欢
   }
   tmp.updateMatrix();
   const {mesh,matrices}=models[o.kind];
   for(const mat of matrices)mesh.setMatrixAt(mesh.count++,propMatrix.multiplyMatrices(tmp.matrix,mat));
   if(o.kind!=='puddle'){
    tmp.position.y=.068;tmp.rotation.set(-PI/2,0,-q.a);
-   tmp.scale.set(fish?1.72:3.16,fish?.91:2.38,1);tmp.updateMatrix();
+   tmp.scale.set(fish?1.05:3.16,fish?.58:2.38,1);tmp.updateMatrix();
    propShadows.setMatrixAt(propShadows.count++,tmp.matrix)
   }
  }
@@ -4552,7 +4559,7 @@ function makeRoadItems(){
   const d=wrap(nextRow);
   if(d>1177||d<24){
    const line=nextRow-d+(d<24?0:LAP);
-   for(let j=-4;j<6;j++)take('fish',0,line+j*3.18);
+   for(let j=-4;j<6;j++)take('fish',[0,-1,1,-.5,.5][(j+4)%5],line+j*3.18+(j%2?.7:-.5),j%3===0?.85:0);
    nextRow=line+29;continue
   }
   const bend=abs(routePoint(d).k)>.007;
@@ -4560,20 +4567,35 @@ function makeRoadItems(){
   const lanes=[-1,0,1].filter(n=>n!==lane);
   if(rowIndex>0&&rowIndex%4===2&&lane!==0)lanes.reverse();
   take(obstacles[rowIndex%obstacles.length],lane,nextRow);
+  const obsLanes=[lane];
   const density=diffId==='chill'?.2:diffId==='easy'?.55:diffId==='hard'?1.3:diffId==='hell'?1.55:1;
   if(rowIndex>=3&&((rowIndex%3===0&&Math.random()<density)||Math.random()<min(.85,(min(.6,nextRow/1210)+(bend?.12:0))*density))){
-   take(obstacles[(rowIndex+2)%obstacles.length],lanes.pop(),nextRow)
+   const l2=lanes.pop();obsLanes.push(l2);take(obstacles[(rowIndex+2)%obstacles.length],l2,nextRow)
   }
   fishLane=lanes[rowIndex===0?0:floor(Math.random()*lanes.length)];
   const gap=(rowIndex<4?19:bend?13.9+Math.random()*1.78:18+Math.random()*4.6)*diff()[3];
-  if(rowIndex>2&&rowIndex%4===1){
-   for(let j=-1;j<=1;j++)take(j===0&&rowIndex%8===5?'book':'fish',lane,nextRow+j*2.4,1.45-abs(j)*.45);
-  }else for(let j=-1;j<3;j++){
-   const isStudy=rowIndex%3===0&&j===1;
-   const isGold=rowIndex%37===20&&j===1;
-   take(isGold?'goldfish':isStudy?study[(rowIndex/3|0)%3]:'fish',fishLane,nextRow+j*(bend?2.64:3.05),
-    isGold?1.65:isStudy?[0,.85,1.65][(rowIndex/3|0)%3]:0);
+  // 吃食错落散布：斜线引导变道/之字/小簇/疏排/弧线五种轮换，车道错开、间距疏密不一、高度三档混排
+  const dir=fishLane<=0?1:-1,other=lanes.find(n=>n!==fishLane)??fishLane;
+  const jit=()=>(Math.random()-.5)*1.1,side=()=>(Math.random()-.5)*.7;
+  let slots;
+  if(rowIndex>2&&rowIndex%4===1){ // 弧线跳吃，中间可放课本
+   slots=[[-1,-2.6,1],[0,0,1.45],[1,2.6,1]].map(([a,b,c])=>[lane+a*.55+side()*.4,b+jit()*.5,c]);
+  }else switch(rowIndex%5){
+   case 0:slots=[[fishLane-dir,-4.6,0],[fishLane,-1.5,0],[fishLane+dir,1.6,.85],[fishLane+dir,4.8,0]];break; // 斜线
+   case 1:slots=[[fishLane,-5,0],[other,-1.7,.85],[fishLane,1.7,0],[other,5.1,1.65]];break; // 之字
+   case 2:slots=[[fishLane,-3.4,0],[fishLane+dir,-1.6,.85],[fishLane-dir,-1.6,0],[fishLane,.4,0],[fishLane+dir,2.6,1.65]];break; // 小簇
+   case 3:slots=[[fishLane,-5.5,0],[other,0,1.65],[fishLane,5.5,.85]];break; // 疏排
+   default:slots=[[fishLane,-4.8,0],[fishLane+dir,-1.6,.85],[fishLane+dir,1.6,1.65],[fishLane,4.8,.85]]; // 弧线
   }
+  const special=floor(slots.length/2);
+  slots.forEach(([ln,off,alt],j)=>{
+   let L=clamp(ln+side(),-1.25,1.25);
+   if(abs(off)<1.5&&obsLanes.includes(Math.round(L)))L=fishLane+side()*.4; // 障碍同排不放吃食，留安全吃法
+   const isGold=rowIndex%37===20&&j===special;
+   const isStudy=(rowIndex%3===0||(rowIndex>2&&rowIndex%4===1&&rowIndex%8===5))&&j===special;
+   take(isGold?'goldfish':isStudy?(rowIndex%8===5&&rowIndex%4===1?'book':study[(rowIndex/3|0)%3]):'fish',
+    L,nextRow+off+jit(),isGold?1.65:isStudy?[0,.85,1.65][(rowIndex/3|0)%3]:alt);
+  });
   if(rowIndex===6)take('magnet',fishLane,nextRow+8);
   else if(rowIndex===9)take('board',fishLane,nextRow+8);
   else if(rowIndex>9&&rowIndex%9===4)take(powers[1+((rowIndex/9|0)%4)],fishLane,nextRow+8);
@@ -4607,8 +4629,7 @@ function reset(){
  while(stuff.length)recycle(stuff.length-1);
  travel=lane=x=height=vy=points=speed=invincible=slow=elapsed=stride=intro=shake=jumpBuffer=gameClock=0;
  lives=maxLives=diff()[4];shown=-1;boards=3;boardOn=false;chillToastShown=false;magnetT=doubleT=shoesT=0;shieldOn=false;fishRun=studyRun=streak=0;studyToastShown=wallToastShown=false;eggSeen.clear();stamps.clear();stampFull=false;updateStampBadge();updateKeyBadge();newRoute();nextRow=29;rowIndex=0;
- for(let i=0;i<4;i++)take('fish',0,7+i*3.38);
- take('fish',-1,22.45);makeRoadItems();updateStats();
+ take('fish',0,7);take('fish',-.6,10.6,.85);take('fish',.5,14.2);take('fish',0,17.9);take('fish',-1,22.45,.85);makeRoadItems();updateStats();
  for(let p of particles)p.life=0;
  gesture=null;updatePowerHud();
 }
