@@ -342,8 +342,8 @@ body.onTitle #stats{visibility:hidden}
 #collegePick,#petPick,#diffPick{position:static;transform:none;width:auto;flex:1;min-width:0}
 #collegePick{padding:2px}
 .collegeBtn{height:40px;font-size:14px;padding:0 10px}
-.petBtn{height:44px;font-size:14px;padding:0 2px;gap:.18em;overflow:hidden}
-.petBtn svg{height:24px}
+.petBtn{height:48px;font-size:12px;padding:2px 1px;gap:1px;overflow:hidden;flex-direction:column;letter-spacing:0;white-space:nowrap}
+.petBtn svg{height:22px}
 .diffBtn{height:42px}
 .diffBtn b{font-size:14px}
 .diffBtn small{font-size:9px}
@@ -355,7 +355,7 @@ body.onTitle #stats{visibility:hidden}
 }
 @media(max-width:400px){
  .pickLabel{font-size:13px;flex-basis:2em}
- .petBtn{font-size:12px}.petBtn svg{height:20px}
+ .petBtn{font-size:10px}.petBtn svg{height:20px}
  .collegeBtn{font-size:13px;padding:0 8px}
  #editionBadge{font-size:14px}
 }
@@ -1769,7 +1769,8 @@ function makeCat(skin='calico',species='cat') {
    artist:{skin:0xf2c49b,hair:0x4a2a5a,top:0xc93a6e,top2:0x7b2d8b,bottom:0x1c2733,shoe:0xffffff},
    chef:{skin:0xf2c49b,hair:0x2b2320,top:0xffffff,top2:0xe8eef2,bottom:0x334155,shoe:0x1c2733},
    linguist:{skin:0xf6cfa8,hair:0x3a2a20,top:0x2456a8,top2:0x38a8e0,bottom:0x5a4a3a,shoe:0x8a5a2b},
-   zhang:{skin:0xf2c49b,hair:0x2b2320,top:0x2e2a33,top2:0x3a3644,bottom:0x2f3a5c,shoe:0xffffff}};
+   zhang:{skin:0xf2c49b,hair:0x2b2320,top:0x2e2a33,top2:0x3a3644,bottom:0x2f3a5c,shoe:0xffffff},
+   leng:{skin:0xf2c49b,hair:0x241a16,top:0x14707a,top2:0x0e5560,bottom:0x3a4356,shoe:0xff8b21}};
   const HS=HERO_STYLE[species]||null;
   const root = new THREE.Group(), rig = new THREE.Group(), cubes = [];
   const W=0xfffaf0, C=0xffe6c9, A=0xff9232, T=0xd96524, B=0x39303c, G=0x534451;
@@ -2042,7 +2043,22 @@ function makeCat(skin='calico',species='cat') {
     for(let i=0;i<3;i++)box(trunk,0x7cfc9a,0,4.6+i*2.9,-10.5,7.5,1.5,.6);
     for(const s of [-1,1])box(trunk,0x64748b,s*10.4,7.6,7.5,3.6,4.6,6.5);
   }else if(HS){
-    if(species==='zhang'){
+    if(species==='leng'){
+      // 冷昊标志性大爆炸头：蓬松圆球发（风格化，非还原本人）
+      const afroCols=[0x241a16,0x32241d,0x1b130f,0x3d2c22];
+      for(let gy=-2;gy<=3;gy++)for(let gx=-3;gx<=3;gx++)for(let gz=-3;gz<=2;gz++){
+        const dx=gx*4.6,dy=gy*4.4,dz=gz*4.6;
+        const d=Math.sqrt(dx*dx+dy*dy*1.15+dz*dz);
+        if(d>15.2||(gz>=2&&gy<=-1))continue;
+        const j=((gx*7+gy*13+gz*29)%4+4)%4;
+        const jx=((gx*31+gy*17+gz*7)%5-2)*.55,jy=((gx*11+gy*23+gz*37)%5-2)*.55;
+        box(face,afroCols[j],dx+jx,14.2+dy+jy,dz-1.5,5.3,5.3,5.3);
+      }
+      box(trunk,0x243b8f,0,7.6,-7.5,12.5,9.5,5);
+      box(trunk,0x1c2f73,0,11.6,-7.5,12.9,1.8,5.4);
+      box(trunk,0xff8b21,0,6.2,-10.2,7.5,5.5,.6);
+      box(trunk,0xffffff,0,3.4,13.6,7.6,5.6,.6);
+    }else if(species==='zhang'){
       box(trunk,0x3a7bd5,0,7.6,-7.5,12.5,9.5,5);
       box(trunk,0x2f66b8,0,11.6,-7.5,12.9,1.8,5.4);
       box(trunk,0xffc93c,0,6.2,-10.2,7.5,5.5,.6);
@@ -4142,7 +4158,7 @@ if(!COLLEGES.some(([n])=>n===collegeId))collegeId='信息学院';
 const COLLEGE_HERO={'信息学院':'robot','学前教育学院':'kid','体育教育学院':'athlete','商贸学院':'clerk','珠宝学院':'jeweler','文旅学院':'guide','艺术与传媒学院':'artist','烹饪学院':'chef','外国语学院':'linguist'};
 const HERO_NAMES={robot:'机器人',kid:'小朋友',athlete:'运动员',clerk:'店员',jeweler:'珠宝匠',guide:'导游',artist:'艺术生',chef:'小厨师',linguist:'外语生'};
 let heroOverride=false;
-const petCatalog=[['cat','小花猫'],['dog','小狗'],['sheep','小羊'],['zhang','小张延盛']];
+const petCatalog=[['cat','小花猫'],['dog','小狗'],['sheep','小羊'],['zhang','小张延盛'],['leng','冷昊爆炸头']];
 let petId=readSave('calico-campus-pet');
 if(!petCatalog.some(([id])=>id===petId))petId='cat';
 const effectivePetId=()=>heroOverride?petId:(COLLEGE_HERO[collegeId]||petId);
@@ -4165,7 +4181,11 @@ function refreshHero(){
 }
 function petIcon(id){
  if(id==='cat')return catIcon(skinId);
- const rows=id==='zhang'?[
+ const rows=id==='leng'?[
+  '....HHHHHHHH....','..HHHHHHHHHHHH..','.HHHHHHHHHHHHHH.','.HHHHHHHHHHHHHH.',
+  '.HHHHFFFFFFHHHH.','..HHFFXXFFXXFHH.','..HHFFFFFFFFFFH.','...FFFFNNFFFF...',
+  '....FFFMMMMFF...','...SSSSSSSSSS...','..SSSSSSSSSSSS..']
+ :id==='zhang'?[
   '...HHHHHHHHHH...','..HHHHHHHHHHHH..','..HHHFFFFFFHHH..','...FFFFFFFFFF...',
   '...FFXXFFXXFF...','...FFFFFFFFFF...','....FFFNNFFF....','....FFMMMMFF....',
   '...SSSSSSSSSS...','..SSSSSSSSSSSS..']
@@ -4177,7 +4197,7 @@ function petIcon(id){
   '..HH..WWWW..HH..','.HHHHWWWWWWWHHHH','HHH.WWWWWWWW.HHH','....WWWWWWWW....',
   '..EEFFFFFFFFEE..','..EEFXFFFFXFE...','....FFFFFFFFFF..','....FFFNNNNFFF..',
   '....FFFFFFFFFF..','.....FFFFFFFF...','......FFFFFF....'];
- const map={S:id==='zhang'?'#2e2a33':'#b5763a',F:id==='dog'?'#f3d9ae':id==='zhang'?'#f2c49b':'#f2d7c4',M:id==='zhang'?'#c65b4a':'#fff3dd',X:'#2b1c12',N:id==='zhang'?'#d98a68':'#3a2a26',T:'#ff8fa3',H:id==='zhang'?'#2b2320':'#d9b380',W:'#fffaf2',E:'#f2a7a0'};
+ const map={S:id==='leng'?'#14707a':id==='zhang'?'#2e2a33':'#b5763a',F:id==='dog'?'#f3d9ae':id==='zhang'||id==='leng'?'#f2c49b':'#f2d7c4',M:id==='zhang'||id==='leng'?'#c65b4a':'#fff3dd',X:'#2b1c12',N:id==='zhang'||id==='leng'?'#d98a68':'#3a2a26',T:'#ff8fa3',H:id==='leng'?'#241a16':id==='zhang'?'#2b2320':'#d9b380',W:'#fffaf2',E:'#f2a7a0'};
  return pixelSVG(rows,'miniPet',map)
 }
 let cat=getPet();
@@ -4194,7 +4214,7 @@ function choosePet(id){
  petId=id;writeSave('calico-campus-pet',id);
  heroOverride=true;refreshHero();showPets();stillDirty=true;tap();updateSummary();
  powerToast('已手动切换为'+petName()+' · 再切学院恢复专属主角');
- tone(id==='dog'?392:id==='sheep'?523:id==='zhang'?330:659,id==='dog'?523:id==='sheep'?659:id==='zhang'?440:784,.16,.05,.05,'triangle')
+ tone(id==='dog'?392:id==='sheep'?523:id==='zhang'?330:id==='leng'?294:659,id==='dog'?523:id==='sheep'?659:id==='zhang'?440:id==='leng'?587:784,.16,.05,.05,'triangle')
 }
 for(const [id,name] of petCatalog){
  const b=document.createElement('button');
@@ -4897,7 +4917,7 @@ function drawCard(){
  g.fillStyle='#f6ce94';g.beginPath();g.moveTo(430,1350);g.lineTo(520,860);g.lineTo(560,860);g.lineTo(650,1350);g.closePath();g.fill();
  // 本局角色（程序化）
  const cx=540,cy=725;
- const effPet=effectivePetId(),dogCard=effPet==='dog',sheepCard=effPet==='sheep',robotCard=effPet==='robot',humanCard=['kid','athlete','clerk','jeweler','guide','artist','chef','linguist','zhang'].includes(effPet);
+ const effPet=effectivePetId(),dogCard=effPet==='dog',sheepCard=effPet==='sheep',robotCard=effPet==='robot',humanCard=['kid','athlete','clerk','jeweler','guide','artist','chef','linguist','zhang','leng'].includes(effPet);
  g.strokeStyle=dogCard?'#b5763a':sheepCard?'#fffaf2':'#9d603f';g.lineWidth=34;g.lineCap='round';
  g.beginPath();g.moveTo(cx+150,cy+90);g.quadraticCurveTo(cx+300,cy+40,cx+270,cy-110);g.stroke();
  g.fillStyle=dogCard?'#f3d9ae':'#fff7eb';g.beginPath();g.ellipse(cx,cy+70,175,140,0,0,7);g.fill();
@@ -4910,7 +4930,8 @@ function drawCard(){
   g.fillStyle='#0f172a';g.beginPath();g.roundRect(cx-102,cy-168,204,96,24);g.fill()}
  else{g.beginPath();g.arc(cx,cy-95,128,0,7);g.fill();
   if(humanCard){g.fillStyle=effPet==='chef'?'#ffffff':'#2b2320';g.beginPath();g.ellipse(cx,cy-196,132,62,0,Math.PI,0);g.fill();
-   if(effPet==='chef'){g.beginPath();g.ellipse(cx,cy-252,96,58,0,0,7);g.fill()}}}
+   if(effPet==='chef'){g.beginPath();g.ellipse(cx,cy-252,96,58,0,0,7);g.fill()}
+   if(effPet==='leng'){g.fillStyle='#241a16';g.beginPath();g.arc(cx,cy-185,150,0,7);g.fill();g.fillStyle='#32241d';for(let i=0;i<9;i++){const a=i/9*6.283;g.beginPath();g.arc(cx+Math.cos(a)*128,cy-185+Math.sin(a)*128,44,0,7);g.fill()}g.fillStyle='#f2c49b';g.beginPath();g.ellipse(cx,cy-78,102,96,0,0,7);g.fill()}}}
  if(dogCard){
   g.fillStyle='#b5763a';
   g.beginPath();g.ellipse(cx-128,cy-95,42,105,.25,0,7);g.fill();
