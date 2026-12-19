@@ -55,6 +55,8 @@ h1{position:absolute;top:12%;left:50%;transform:translateX(-50%);margin:0;width:
 #menu[hidden]{display:none}
 #menuBtn{font-size:22px;font-weight:900}
 #editionBadge{position:absolute;top:36%;left:50%;transform:translateX(-50%);padding:.35em 1em;font-weight:900;font-size:clamp(14px,2.6vw,20px);color:#0b3b5e;--paper:#bfe8ff;white-space:nowrap;z-index:3}
+#routeLine{position:absolute;top:calc(36% + 2.6em);left:50%;transform:translateX(-50%);padding:.22em .9em;font-weight:800;font-size:clamp(12px,2.2vw,16px);color:#5a3a12;--paper:#fff3c4;white-space:nowrap;z-index:3}
+@media(max-aspect-ratio:1/1){#routeLine{top:calc(37.5% + 2.6em)}}
 @media(max-aspect-ratio:1/1){#editionBadge{top:37.5%}}
 .menuCol{display:flex;flex-direction:column;gap:10px;width:90%;margin:0 auto}
 .menuCol button{height:52px;font-size:21px;font-weight:900;font-family:inherit;color:var(--ink);cursor:pointer}
@@ -350,6 +352,7 @@ body.night #hint i{background:#fff}
 <div id="splash">
   <h1 aria-label="小花猫跑校园"><canvas id="logo"></canvas></h1>
   <div id="editionBadge" class="slab">💻 信息学院专门版 · 软件技术</div>
+  <div id="routeLine" class="slab">南校门出发 · 沿校内环路绕一圈 1200 米</div>
   <button id="start" class="slab action" hidden><span data-icon="play"></span>开始游戏</button>
   <div id="collegePick" hidden role="group" aria-label="选择学院专门版"></div>
   <div id="petPick" hidden role="group" aria-label="选择角色"></div>
@@ -364,7 +367,7 @@ body.night #hint i{background:#fff}
 <div id="routePanel" class="slab" hidden>
  <canvas id="routeMap" width="144" height="136" role="img" aria-label="校园环线小地图"></canvas>
  <div id="routeIcon"></div>
- <div id="stampBadge">集章 0/10</div>
+ <div id="stampBadge">集章 0/11</div>
  <div id="lapReadout"><span id="lapText"></span><b id="lapPercent"></b></div>
 </div>
 <div id="landmark" class="slab" role="status" hidden>
@@ -677,20 +680,23 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(212,16,8),new THREE.ShaderMate
  fragmentShader:'varying float y;uniform vec3 top,low;void main(){gl_FragColor=vec4(mix(low,top,smoothstep(-.055,.46,y)),1.);\n#include <colorspace_fragment>\n}'
 }));
 sky.renderOrder=-100;scene.add(sky);
-// 以米为自变量的平面闭环。半圈航向增加 π，后半圈速度向量与前半圈相反。
-// 转弯段首尾曲率为零，过渡段也保留连续切线。每 25 厘米对单位切向量积分一次。
+// 真实环路（卫星影像量测）：近方形校内环路，南校门出发向东逆时针一圈。
+// 南/北直道各 214 米（南校门在南边中部偏东，南直道在起点两侧分 90+124），
+// 东/西直道各 206 米，四角转弯段各 90 米，合计 1200 米。
+// 东直道贴田径场东侧北上，北直道向西过北校门与学生公寓，
+// 西直道向南过艺术演播中心与跨路连廊，南直道向东过喷泉广场回南校门。
+// 航向 a：0=北、π/2=东，逆时针环行航向递减，每圈 -2π；转弯段首尾曲率为零。
+// 每 25 厘米对单位切向量积分一次。
 const LAP=1200, CHUNK=24, TAU=2*PI, SAMPLES=4, N=LAP*SAMPLES;
 const wrap=d=>d-LAP*floor(d/LAP);
-const stations=[[0,'南校门'],[21,'礼仪广场'],[42,'图书馆'],[121,'跨路连廊'],[285,'田径场'],[550,'湖边栈道'],[633,'学生公寓'],[863,'大学生活动中心'],[939,'室内体育馆'],[1112,'喷泉广场']];
+const stations=[[0,'南校门'],[21,'礼仪广场'],[42,'图书馆'],[283,'田径场'],[566,'北校门'],[643,'学生公寓'],[845,'艺术演播中心'],[880,'跨路连廊'],[905,'大学生活动中心'],[965,'室内体育馆'],[1130,'喷泉广场']];
 const pathX=new Float64Array(N+1),pathZ=new Float64Array(N+1),heading=new Float64Array(N+1);
 function headingAt(d){
- const half=floor(d/(LAP/2)),u=d-half*LAP/2;
+ const lap=floor(d/LAP),u=d-lap*LAP;
  const turn=(a,b)=>{
   let t=clamp((u-a)/(b-a));return (t-sin(TAU*t)/TAU)*PI/2
  };
- // 进连廊前的小反弯，田径场前后与湖畔、南校门都各有一段直道。
- const wave=(a,b)=>sin(PI*clamp((u-a)/(b-a)))**2;
- return PI*half+turn(95,275)+turn(394,548)-.158*wave(62,123)+.12*wave(390,449)-.128*wave(488,548)
+ return PI/2-TAU*lap-turn(90,180)-turn(386,476)-turn(690,780)-turn(986,1076)
 }
 for(let i=0;i<N;i++){
  const a=headingAt((i+.5)/SAMPLES);
@@ -698,7 +704,7 @@ for(let i=0;i<N;i++){
  pathX[i+1]=pathX[i]+sin(a)/SAMPLES;
  pathZ[i+1]=pathZ[i]-cos(a)/SAMPLES
 }
-pathX[N]=pathZ[N]=0;heading[N]=TAU;
+pathX[N]=pathZ[N]=0;heading[N]=headingAt(LAP);
 function routePoint(d,x=0){
  const lap=floor(d/LAP),u=(d-lap*LAP)*SAMPLES,i=min(N-1,floor(u)),f=u-i;
  const a=heading[i]+(heading[i+1]-heading[i])*f;
@@ -725,7 +731,11 @@ const section=d=>chunks[floor(wrap(d)/CHUNK)];
 const tmp=new THREE.Object3D(),white=new C(0xffffff);
 let warm=false;
 function warmOnly(fn){const prev=warm;warm=true;try{fn()}finally{warm=prev}}
+let flipX=1,dShift=0;
+function flipped(fn){const p=flipX;flipX=-p;try{return fn()}finally{flipX=p}}
+function shifted(ds,fn){const p=dShift;dShift=p+ds;try{return fn()}finally{dShift=p}}
 function block(x,y,d,w,h,l,col,yaw=0){
+ x*=flipX;d+=dShift;yaw*=flipX;
  const sec=section(d),p=sitePoint(d,x);
  let type=warm?'flower':typeof col!=='string'?'base':col.startsWith('leaf')||col.startsWith('gink')?'leaf':
  col.startsWith('flower')?'flower':col.startsWith('petal')?'petal':col.startsWith('pane')||col==='lamp'||col==='light'?'glass':col==='snow'||col==='ice'?'snow':'base';
@@ -1460,6 +1470,7 @@ function collegeObstacle(kind,add,box){
 }
 
 function sign(text,x,y,d,w,h,yaw=0,ink='#fff1ce',bg='#9e382a'){
+ x*=flipX;d+=dShift;yaw*=flipX;
  const c=document.createElement('canvas'),g=c.getContext('2d');
  c.width=w>6?1024:320;c.height=Math.round(c.width*h/w);
  if(bg){g.fillStyle=bg;g.fillRect(0,0,c.width,c.height)}
@@ -2229,7 +2240,7 @@ function bench(x,d){
  for(let i=0;i<2;i++)b(x+a*.35,.82+i*.22,d,.14,.2,2.25,0xc67b41)
 }
 function lamp(x,d){
- lanterns.push([x,d]);
+ lanterns.push([x*flipX,d+dShift]);
  const b=(u,y,v,w,h,l,c)=>block(u,y*.86,v,w,h*.86,l,c);
  const s=Math.sign(x),metal=0x334353;
  b(x,2.15,d,.15,4.3,.15,metal);b(x,.2,d,.38,.4,.38,metal);
@@ -2276,7 +2287,7 @@ function road(){
    face(min(x0,x1),max(x0,x1),d,d+len,y,y,c)
   }
   for(let j=0;j<CHUNK;j++){
-   const d=start+j,front=d>=1176||d<24,wood=d>=552&&d<624,sport=d>=283&&d<383;
+   const d=start+j,front=d>=1176||d<24,wood=d>=485&&d<555,sport=d>=240&&d<340;
    const style=sport?track:path;
    if(wood){
     band(-4.18,4.18,d,1,.009,0x9e6238);
@@ -2312,7 +2323,7 @@ function road(){
     if(front||j%3===0)b(s*(1.6+rand()*2.23),.037,d+rand(),.066+rand()*.13,.019,.09+rand()*.08,pick(['petal0','petal1']),rand()*PI);
     for(let m=0;m<3;m++){
      const x=s*((front?4.55:6.61)+rand()*(m<2?2:6));
-     if((wood&&s>0)||(sport&&s<0))continue;
+     if((wood&&s<0)||(sport&&s<0))continue;
      b(x,.01,d+rand(),.15+rand()*.65,.02,.16+rand()*.45,pick(grass))
     }
     if(!wood&&!sport&&!front&&d%3===0){
@@ -2320,7 +2331,7 @@ function road(){
      for(let m=-1;m<=1;m++)b(x+.15*m,.157,d,.113,.2+rand()*.26,.102,pick(greens))
     }
    }
-   if(d===LAP-1||d===283||d===382){
+   if(d===LAP-1||d===239||d===340){
     for(let k=0;k<20;k++)for(let i=0;i<2;i++)band(-4+.4*k,-3.6+.4*k,d+.4*i,.399,.04,(i+k)%2?0xfff8da:(d===LAP-1?0x885039:0xb44132))
    }
   }
@@ -2380,6 +2391,25 @@ function entrance(){
  for(let [u,y,w] of [[0,0,.38],[.41,.4,.147],[.62,.14,.147],[.61,-.18,.147],[.41,-.4,.147]]){
   b(2.74+u,6.45+y,28.63+.28*sin(6.02-u*2),w,w,.15,0xffdf39)
  }
+}
+function northGate(){
+ // 北校门：北直道中部偏东，双柱横梁+门卫岗亭+伸缩门与两侧围栏
+ const d=566;
+ for(let s of [-1,1]){
+  b(s*5.35,2.1,d,1.25,4.2,1.8,ivory);b(s*5.35,4.32,d,1.5,.24,2.05,0xe9ddcc);
+  b(s*5.35,.45,d,1.45,.9,1.95,0xd8bda2);b(s*5.35,4.75,d,.55,.55,.54,'lamp');
+  for(let i=0;i<16;i++)b(s*(6.5+i*.78),1.1,d,.097,2.2,.12,steel);
+  for(let y of [.2,1.85])b(s*12.4,y,d,12.4,.14,.14,steel)
+ }
+ b(0,4.95,d,12.2,.85,.55,red);
+ sign('北 校 门',0,4.95,d-.34,7.5,.78,0,'#ffdb73','#b1422a');
+ // 伸缩门收在两侧，不横跨跑道
+ for(let s of [-1,1]){b(s*4.9,1.05,d+.55,.5,2.1,.35,steel);b(s*4.9,2.15,d+.55,.62,.14,.45,red)}
+ b(9.8,1.65,d+4.6,4.6,3.3,4.2,ivory);b(9.8,3.45,d+4.6,5.3,.3,4.9,0x584749);
+ b(9.8,3.72,d+4.6,5.35,.26,4.95,ivory);
+ for(let i=0;i<3;i++)b(8.35+i*1.45,1.95,d+2.46,1.25,1.55,.12,i%2?'pane':'pane2');
+ sign('门卫室',9.8,2.95,d+2.42,3.2,.72,0,'#ffffff','#24425e');
+ hedge(9.8,d+7.6,4.8,.9,.8);bed(-9.8,d-4.6,5.5,2.2,40);bed(-9.8,d+4.6,5.5,2.2,40)
 }
 function school(x,d,n,stories,l,main=false){
  const w=n*3.27,h=stories*3.34,s=Math.sign(x),wall=x-s*w/2;
@@ -2444,7 +2474,7 @@ function tower(x,d){
 }
 function walk(){
  for(let i=-15;i<=15;i++){
-  let x=i*.94,d=135+6.55*cos(x*.155),y=6.53+1.16*cos(x*.211),a=Math.atan(-1.015*sin(x*.155));
+  let x=i*.94,d=880+6.55*cos(x*.155),y=6.53+1.16*cos(x*.211),a=Math.atan(-1.015*sin(x*.155));
   let w=1.18/cos(a);
   b(x,y,d,w,.66,4.39,ivory,a);b(x,y+.41,d,w,.23,4.33,red,a);
   b(x,y+1.74,d,w,2.51,3.88,i%4?'pane2':'pane',a);
@@ -2807,24 +2837,24 @@ function schoolProps(){
  const papers=[0xffffff,0xffe9a8,0xffc7d1,0xbfe3ff,0xd8f3c5,0xffffff,0xffe9a8,0xffc7d1];
  papers.forEach((c,i)=>b(-7.24,2.15-(i>>2)*.95,66.35+(i%4)*1.1,.07,.8,.92,c));
  // 巨型铅笔+课本
- b(7.6,.35,172,4.8,.7,3.6,0x2f66b8);
- b(7.6,.8,172,4.4,.28,3.2,0xfff8e6);
- b(7.6,.96,172,.18,.1,3.2,0xd8c9a8);
- b(7.6,2.95,172,1.15,3.3,1.15,0xffc93c);
- b(7.6,4.78,172,1.25,.4,1.25,0xc0c8d0);
- b(7.6,5.28,172,1.15,.62,1.15,0xff9db0);
- b(7.6,1.18,172,.85,.5,.85,0xe8c493);
- b(7.6,.95,172,.42,.32,.42,0x333333);
- sign('读书',7.6,.42,170.12,1.9,.62,0,'#ffffff','#2f66b8');
+ b(-7.6,.35,78,4.8,.7,3.6,0x2f66b8);
+ b(-7.6,.8,78,4.4,.28,3.2,0xfff8e6);
+ b(-7.6,.96,78,.18,.1,3.2,0xd8c9a8);
+ b(-7.6,2.95,78,1.15,3.3,1.15,0xffc93c);
+ b(-7.6,4.78,78,1.25,.4,1.25,0xc0c8d0);
+ b(-7.6,5.28,78,1.15,.62,1.15,0xff9db0);
+ b(-7.6,1.18,78,.85,.5,.85,0xe8c493);
+ b(-7.6,.95,78,.42,.32,.42,0x333333);
+ sign('读书',-7.6,.42,76.12,1.9,.62,0,'#ffffff','#2f66b8');
  // 黑板+课桌椅+苹果
- b(-7.5,2.25,242,.25,2.9,6.2,0x24513f);
- b(-7.5,3.82,242,.4,.24,6.5,wood);b(-7.5,.68,242,.4,.24,6.5,wood);
- sign('好好学习 天天向上',-7.32,2.55,242,5.5,1.15,PI/2,'#ffffff','#24513f');
- b(-6.4,.78,240.6,1.7,.18,2.3,0xc98d4e);
- for(const u of [-.7,.7])for(const v of [-.95,.95])b(-6.4+u,.36,240.6+v,.14,.72,.14,0x6b4a2a);
- b(-6.4,.95,240.2,.85,.16,1.1,0xc93a2e);
- b(-6.4,1.22,241.2,.42,.42,.42,0xe83a30);b(-6.4,1.5,241.2,.1,.22,.1,0x3a7d2c);
- b(-5.6,.5,240.6,.9,.14,1.1,wood);b(-5.25,.95,240.6,.14,1,1.1,wood);
+ b(-7.5,2.25,800,.25,2.9,6.2,0x24513f);
+ b(-7.5,3.82,800,.4,.24,6.5,wood);b(-7.5,.68,800,.4,.24,6.5,wood);
+ sign('好好学习 天天向上',-7.32,2.55,800,5.5,1.15,PI/2,'#ffffff','#24513f');
+ b(-6.4,.78,798.6,1.7,.18,2.3,0xc98d4e);
+ for(const u of [-.7,.7])for(const v of [-.95,.95])b(-6.4+u,.36,798.6+v,.14,.72,.14,0x6b4a2a);
+ b(-6.4,.95,798.2,.85,.16,1.1,0xc93a2e);
+ b(-6.4,1.22,799.2,.42,.42,.42,0xe83a30);b(-6.4,1.5,799.2,.1,.22,.1,0x3a7d2c);
+ b(-5.6,.5,798.6,.9,.14,1.1,wood);b(-5.25,.95,798.6,.14,1,1.1,wood);
  // 篮球场+篮架（田径场旁）
  b(9.6,.06,332,7.5,.12,10,0x3a7bd5);
  b(9.6,.14,332,7.5,.05,.22,0xffffff);b(7.9,.14,332,.22,.05,3.4,0xffffff);
@@ -2840,39 +2870,39 @@ function schoolProps(){
  b(7.9,.42,335.2,.9,.14,.9,0x8a3a12);b(7.9,.42,335.2,.14,.9,.9,0x8a3a12);
  sign('篮球场',9.15,4.75,332,2.6,.68,-PI/2,'#ffffff','#2f66b8');
  // 快递驿站（学生公寓旁）
- b(8.3,1.55,665,1.3,3.1,6.6,0x1f9d66);
- b(7.8,3.28,665,2.3,.16,7,0xffc93c);
+ b(-8.3,1.55,665,1.3,3.1,6.6,0x1f9d66);
+ b(-7.8,3.28,665,2.3,.16,7,0xffc93c);
  for(let r=0;r<4;r++)for(let c=0;c<6;c++)
-  b(7.62,.55+r*.68,662.35+c*1.06,.09,.56,.92,(r+c)%3?0x27b578:0x178a58);
- b(7.6,1.85,665,.1,1.15,1.3,0x22303c);
- sign('快递驿站',7.58,3.72,665,4.4,.82,-PI/2,'#ffffff','#147a4d');
+  b(-7.62,.55+r*.68,662.35+c*1.06,.09,.56,.92,(r+c)%3?0x27b578:0x178a58);
+ b(-7.6,1.85,665,.1,1.15,1.3,0x22303c);
+ sign('快递驿站',-7.58,3.72,665,4.4,.82,PI/2,'#ffffff','#147a4d');
  // 校车（停在公寓区路边）
- b(-8.6,1.8,728,3.1,2.75,9.2,0xffc93c);
- b(-8.6,3.35,728,2.9,.4,8.8,0xffffff);
- b(-8.6,.62,728,3.2,.5,9.3,0xe8a91c);
- for(let i=0;i<6;i++)b(-7.02,2.42,724.7+i*1.38,.1,1.05,1.12,'pane2');
- b(-7.02,1.05,728,.1,.34,8.6,0x2f66b8);
- sign('校 车',-7.0,1.62,728,3.2,.72,PI/2,'#5a3a12','#ffc93c');
+ b(-8.6,1.8,685,3.1,2.75,9.2,0xffc93c);
+ b(-8.6,3.35,685,2.9,.4,8.8,0xffffff);
+ b(-8.6,.62,685,3.2,.5,9.3,0xe8a91c);
+ for(let i=0;i<6;i++)b(-7.02,2.42,681.7+i*1.38,.1,1.05,1.12,'pane2');
+ b(-7.02,1.05,685,.1,.34,8.6,0x2f66b8);
+ sign('校 车',-7.0,1.62,685,3.2,.72,PI/2,'#5a3a12','#ffc93c');
  for(const v of [-3.1,3.1]){
-  b(-7.25,.58,728+v,.55,1.16,1.16,0x242b37);
-  b(-6.95,.58,728+v,.12,.55,.55,0xc0c8d0);
+  b(-7.25,.58,685+v,.55,1.16,1.16,0x242b37);
+  b(-6.95,.58,685+v,.12,.55,.55,0xc0c8d0);
  }
- b(-8.6,1.9,723.32,2.7,1.5,.12,'pane2');
- b(-9.5,.95,723.3,.55,.4,.12,0xfff2b0);b(-7.7,.95,723.3,.55,.4,.12,0xfff2b0);
+ b(-8.6,1.9,680.32,2.7,1.5,.12,'pane2');
+ b(-9.5,.95,680.3,.55,.4,.12,0xfff2b0);b(-7.7,.95,680.3,.55,.4,.12,0xfff2b0);
  // 学生食堂档口
- b(9.4,1.65,888,1.1,3.3,8.4,0xfff3dd);
- for(let i=0;i<7;i++)b(8.2,3.42,884.55+i*1.16,2.7,.18,1.08,i%2?0xffffff:0xc93a2e);
- b(8.1,1.02,888,1.5,1.15,7.4,0xc98d4e);
- b(8.1,1.68,888,1.7,.16,7.6,0xe8c493);
+ b(-9.4,1.65,585,1.1,3.3,8.4,0xfff3dd);
+ for(let i=0;i<7;i++)b(-8.2,3.42,581.55+i*1.16,2.7,.18,1.08,i%2?0xffffff:0xc93a2e);
+ b(-8.1,1.02,585,1.5,1.15,7.4,0xc98d4e);
+ b(-8.1,1.68,585,1.7,.16,7.6,0xe8c493);
  for(let i=0;i<4;i++){
-  b(8.1,1.95,885.4+i*1.75,.85,.42,.85,[0xe83a30,0xffc93c,0x58b368,0xff9db0][i]);
-  b(8.1,2.42,885.4+i*1.75,.16,.5,.16,0xffffff);
+  b(-8.1,1.95,582.4+i*1.75,.85,.42,.85,[0xe83a30,0xffc93c,0x58b368,0xff9db0][i]);
+  b(-8.1,2.42,582.4+i*1.75,.16,.5,.16,0xffffff);
  }
- sign('学生食堂',7.9,4.25,888,5.2,1.02,-PI/2,'#fff3c4','#c93a2e');
+ sign('学生食堂',-7.9,4.25,585,5.2,1.02,PI/2,'#fff3c4','#c93a2e');
  for(const v of [-2.8,2.8]){
-  b(6.9,.72,888+v,1.5,.16,1.5,0xffffff);
-  b(6.9,.34,888+v,.22,.68,.22,steel);
-  for(const u of [-1.05,1.05])b(6.9+u,.42,888+v,.62,.12,.62,0x3a7bd5);
+  b(-6.9,.72,585+v,1.5,.16,1.5,0xffffff);
+  b(-6.9,.34,585+v,.22,.68,.22,steel);
+  for(const u of [-1.05,1.05])b(-6.9+u,.42,585+v,.62,.12,.62,0x3a7bd5);
  }
  // 人物：门卫、操场上的人、路边学生
  function person(x,d,shirt,pants,pose='stand',cap=0,vest=false){
@@ -2909,9 +2939,9 @@ function schoolProps(){
   }
  }
  // 门卫：南校门两侧站岗，制服+反光背心+帽子，右侧敬礼
- person(5.7,19,0x24425e,0x1c2c40,'salute',0x24425e,true);
- person(-5.7,19,0x24425e,0x1c2c40,'stand',0x24425e,true);
- sign('门卫室',8.6,3.6,22.3,3.4,.8,-PI/2,'#ffffff','#24425e');
+ person(5.7,3,0x24425e,0x1c2c40,'salute',0x24425e,true);
+ person(-5.7,3,0x24425e,0x1c2c40,'stand',0x24425e,true);
+ sign('门卫室',-8.6,3.6,4.3,3.4,.8,PI/2,'#ffffff','#24425e');
  // 操场上的人：跑道上跑步的学生
  person(-8.6,312,0xe83a30,0x24425e,'run');
  person(-10.2,328,0x2f66b8,0x33303e,'run');
@@ -2931,9 +2961,9 @@ function schoolProps(){
  // 路边学生：公告栏前、食堂门口、快递驿站排队
  person(-6.2,70,0xff9db0,0x5a7ab8,'stand');
  person(-6.9,72.5,0x7fd0ff,0x33303e,'stand');
- person(6.4,662,0xfff3b0,0x5a7ab8,'stand');
- person(6.4,664.6,0x58b368,0x33303e,'stand');
- person(-6.4,884,0xe83a30,0x24425e,'stand');
+ person(-6.4,662,0xfff3b0,0x5a7ab8,'stand');
+ person(-6.4,664.6,0x58b368,0x33303e,'stand');
+ person(-6.4,581,0xe83a30,0x24425e,'stand');
  // 小情侣：牵手站着，头顶冒爱心，女生长发裙子
  function couple(x,d,boyShirt,girlShirt){
   person(x,d,boyShirt,0x33303e,'stand');
@@ -2948,12 +2978,12 @@ function schoolProps(){
   b(hx-.17,2.62,d,.3,.3,.13,0xff4d6d);b(hx+.17,2.62,d,.3,.3,.13,0xff4d6d);
   b(hx,2.34,d,.34,.3,.13,0xff4d6d);b(hx,2.12,d,.16,.18,.13,0xff4d6d);
  }
- couple(-6.9,448,0x2f66b8,0xff9db0);   // 湖边凉亭旁
- couple(6.3,122,0x33303e,0xffd94d);    // 图书馆前
- couple(-6.8,182,0x58b368,0xffffff);   // 樱花树下
+ couple(-6.9,520,0x2f66b8,0xff9db0);   // 湖边凉亭旁
+ couple(-6.3,62,0x33303e,0xffd94d);    // 图书馆前
+ couple(-6.8,215,0x58b368,0xffffff);   // 樱花树下
  couple(-7.3,392,0xe8641e,0x7fd0ff);   // 操场边散步
- couple(6.4,702,0x7a4fd0,0xff9db0);    // 公寓门口
- couple(6.2,1118,0x2aa8a0,0xff6b81);   // 喷泉广场
+ couple(-6.4,695,0x7a4fd0,0xff9db0);   // 公寓门口
+ couple(-6.2,1118,0x2aa8a0,0xff6b81);  // 喷泉广场
  // 小绵羊吃草：白毛团身子，头低到草里，几只成群
  function sheep(x,d,sc=1,headDown=true){
   const wool=0xfffaf2,wool2=0xf2e8d8,face=0x4a3a32;
@@ -2988,7 +3018,7 @@ function schoolProps(){
  sheep(-7.6,468);sheep(-9.4,477,1.08);sheep(-6.9,484,.62);  // 湖边草坪一群，带小羊羔
  sheep(-8.8,493,1,false);                                     // 一只抬头看猫
  sheep(7.8,378);sheep(9.3,386,.7);                            // 操场边草地
- sheep(-7.8,732);                                             // 公寓前草坪
+ sheep(-7.8,700);                                             // 公寓前草坪
  sheep(-7.2,1092);sheep(-8.9,1101,.66);                       // 喷泉旁
  // 近景：路缘小元素，贴着跑道边一闪而过
  function miniStack(x,d){
@@ -3007,10 +3037,10 @@ function schoolProps(){
  b(-17.9,4.4,455.45,4.2,4.4,.3,0xfff8e6);b(-14.1,4.4,455.45,4.2,4.4,.3,0xfff8e6);
  b(-16,4.4,455.6,.5,4.4,.35,0xd8c9a8);
  sign('知识就是力量',-15.2,7.6,455,8,1.25,PI/2,'#ffffff','#2f66b8');
- b(16,4.6,790,1.9,7.6,1.9,0xffc93c);
- b(16,8.75,790,2.1,.7,2.1,0xc0c8d0);b(16,9.6,790,1.95,1.05,1.95,0xff9db0);
- b(16,.55,790,1.35,1.1,1.35,0xe8c493);b(16,.18,790,.6,.36,.6,0x333333);
- sign('铅笔塔',14.9,6.4,790,4.6,1.1,-PI/2,'#ffffff','#e8a91c');
+ b(-16,4.6,790,1.9,7.6,1.9,0xffc93c);
+ b(-16,8.75,790,2.1,.7,2.1,0xc0c8d0);b(-16,9.6,790,1.95,1.05,1.95,0xff9db0);
+ b(-16,.55,790,1.35,1.1,1.35,0xe8c493);b(-16,.18,790,.6,.36,.6,0x333333);
+ sign('铅笔塔',-14.9,6.4,790,4.6,1.1,PI/2,'#ffffff','#e8a91c');
  b(-15,.9,1060,4.4,1.8,2.4,0xd8c9a8);
  b(-15,4.3,1060,.55,5,4.6,0xc93a2e);
  b(-14.65,4.3,1060,.3,4.1,3.7,0xffd94d);
@@ -3023,12 +3053,12 @@ function schoolProps(){
   sign(text,x,2.6,d-.12,2.95,.88,0,'#ffffff',bg);
  }
  guide(-6.3,60,'校园公告',0x1f4d38,'#1f4d38');
- guide(6.3,164,'读书角',0x2f66b8,'#2f66b8');
- guide(-6.3,234,'黑板报',0x24513f,'#24513f');
+ guide(-6.3,86,'读书角',0x2f66b8,'#2f66b8');
+ guide(-6.3,792,'黑板报',0x24513f,'#24513f');
  guide(6.3,324,'篮球场',0xe8641e,'#e8641e');
- guide(6.3,657,'快递驿站',0x147a4d,'#147a4d');
- guide(-6.3,719,'校车站',0xe8a91c,'#e8a91c');
- guide(6.3,879,'学生食堂',0xc93a2e,'#c93a2e');
+ guide(-6.3,657,'快递驿站',0x147a4d,'#147a4d');
+ guide(-6.3,676,'校车站',0xe8a91c,'#e8a91c');
+ guide(-6.3,576,'学生食堂',0xc93a2e,'#c93a2e');
  // 两道标语拱门
  function arch(d,text,col,bg){
   for(const s of [-1,1]){b(s*5.4,3.2,d,.28,6.4,.28,wood);b(s*5.4,6.55,d,.55,.3,.55,0xffc93c)}
@@ -3036,7 +3066,7 @@ function schoolProps(){
   sign(text,0,5.75,d-.12,10.5,1.15,0,'#fff3c4',bg);
  }
  arch(300,'强身健体 · 阳光体育',0x2f66b8,'#2f66b8');
- arch(1010,'好好学习 · 天天向上',0x1f4d38,'#1f4d38');
+ arch(1090,'好好学习 · 天天向上',0x1f4d38,'#1f4d38');
 
 }
 
@@ -3045,6 +3075,7 @@ function farCampus(){
  const walls=[0xf2e3c8,0xe8d3b8,0xdfe9f2,0xf6e8da,0xe3d8ee];
  for(let k=0;k<20;k++){
   const d=54+k*60,side=k%2?-1:1,x=side*(29+(k%3)*5),h=13+((k*37)%10),w=17+(k%4)*2.5;
+  if(side<0&&(d<90||d>215&&d<350||d>440&&d<570||d>590&&d<700||d>815&&d<995||d>1090))continue;
   b(x,h/2,d,w,h,13,walls[k%5]);
   b(x,h+.55,d,w+1.2,1.1,14.2,k%3?0xb1422a:0x8a5a3a);
   b(x,h+1.7,d,w*.42,1.3,7,0xd8c9a8);
@@ -3054,6 +3085,7 @@ function farCampus(){
  }
  for(let k=0;k<12;k++){
   const d=84+k*100,side=k%2?1:-1,x=side*19.5;
+  if(side<0&&(d>215&&d<350||d>440&&d<570||d>590&&d<700||d>815&&d<995))continue;
   if(k%3===1){b(x,.09,d,15,.18,26,0x38b8d8);b(x,.2,d,13.4,.1,24,0x5fd0e8);
    b(x-side*6.4,.55,d,1.6,1.1,26,0xd8c9a8)}
   else{b(x,.08,d,15,.16,26,k%2?0xe8dcc0:0xcfe3b8);
@@ -3069,7 +3101,7 @@ function farCampus(){
 }
 const wood0=0x9a6130;
 function campus(){
- road();entrance();
+ road();shifted(-21,()=>flipped(entrance));northGate();
  // 图书馆正面朝向南门，东侧的借阅入口面向跑道。
  atSite(49,()=>{
   school(-23,32,8,3,37,true);
@@ -3081,13 +3113,14 @@ function campus(){
   for(let s of [-1,1])b(-8.11,2.1,56+s*3.31,.49,4.2,.48,ivory);
   b(-9.34,4,56,4.11,.53,8.13,ivory)
  });
- school(26,41,9,3,22);tower(21.2,36);
- atSite(96,()=>school(-20,82,7,4,26));
- atSite(103,()=>school(22,89,7,4,25));
- atSite(141.55,()=>{
-  school(22,124,7,4,32);school(-21,127,7,5,31);walk()
+ atSite(1080,()=>shifted(1030,()=>flipped(()=>{school(26,41,9,3,22);tower(21.2,36)})));
+ atSite(955,()=>school(-20,942,7,4,26));
+ atSite(810,()=>flipped(()=>school(22,796,7,4,25)));
+ atSite(880,()=>{
+  school(-21,860,7,5,31);walk()
  });
- venues();atSite(1133,plaza);streetFurniture();bendParks();gardenWalk();schoolProps();farCampus();
+ atSite(360,()=>flipped(()=>school(22,360,7,4,32)));
+ venues();atSite(1133,()=>flipped(plaza));streetFurniture();bendParks();gardenWalk();schoolProps();farCampus();
  for(let s of [-1,1]){
   // 近景路灯，入口花带与围栏。
   for(let d of [-.93,13.5,26,42,73,94,117,156,179,203,225,245,269,292,315,343,364,391,407,428,450,477,497,518,540,558,581,606,630,651,671,691,713,735,756,779,800,824,849,869,891,913,936,959,981,1003,1026,1048,1074,1098,1117,1147,1170,1189]) {
@@ -3111,7 +3144,7 @@ function campus(){
   }
   // 中景林带，开阔处与建筑之间留出草坪。
   for(let d=2;d<LAP;d+=12.2){
-   if(s<0&&d>271&&d<387||s>0&&(d>542&&d<645||d>858&&d<1019))continue;
+   if(s<0&&(d>215&&d<350||d>440&&d<570||d>590&&d<700||d>815&&d<995)||s>0&&d>875&&d<995)continue;
    const tx=s*(42+rand()*11);
    atSite(d,()=>{
     b(tx,3,d,.95,6,.92,0x73422b);b(tx,6,d,6.2,3.4,6,'leaf1');b(tx,8,d,4.3,2.43,4.5,'leaf2');
@@ -3138,9 +3171,9 @@ function campus(){
   }
   for(let d=1158;d<1191;d+=6)atSite(d,()=>pine(s*(23+rand()*6),d,1.07+rand()*.65));
  }
- atSite(330,()=>school(37,306,8,3,40));
- atSite(586,()=>school(-37,565,7,4,32));
- atSite(916,()=>school(-35,898,7,4,38));
+ atSite(800,()=>school(37,776,8,3,40));
+ atSite(205,()=>school(-37,184,7,4,32));
+ atSite(640,()=>flipped(()=>school(-35,622,7,4,38)));
  atSite(988,()=>school(-29,975,6,3,31));
  tree(14.62,11.2,1.13);tree(-19.7,18,1.4);
 }
@@ -3167,7 +3200,7 @@ function fountain(x,d,s){
  disk(2.54,1.54,.093,'springWater');
  add(0,2.91,0,.57,.73,.57,bronze);add(0,3.28,0,.81,.24,.81,0xffc454);
  const spray=new THREE.InstancedMesh(cube,flat,300);spray.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
- spray.frustumCulled=false;const p=sitePoint(d,x);spray.position.set(p.x,0,p.z);spray.rotation.y=-p.a;spray.scale.setScalar(s);
+ spray.frustumCulled=false;const p=sitePoint(d+dShift,x*flipX);spray.position.set(p.x,0,p.z);spray.rotation.y=-p.a;spray.scale.setScalar(s);
  sprays.push(spray);scene.add(spray);
  const day=[0x30b9f9,0x69e7ff,0xd9fcff,0xfffff7,0xa5efff],afterDark=[0x4a7aff,0x29e5fc,0xbbebff,0xffedfa,0xe992ff];
  const tint=[day,afterDark].map(a=>a.map(n=>new C(n)));
@@ -3306,7 +3339,7 @@ function gardenWalk(){
  pine(-23.6,23.63,.85);pine(13.98,17.55,.85);
  for(let d of [556,576,591,610,660,676,701,712])meadow(-7.7,d,8,1.52,3.16);
  for(let d of [552,571,606,615])bench(-6.94,d);
- const b=(x,y,d,...args)=>block(x,y,d+137.5,...args);
+ const b=(x,y,d,...args)=>block(x,y,d+87.5,...args);
  // 观众席面向球场南侧，跑道上可以看见阶梯座椅与遮阳檐。
  for(let row=0;row<7;row++){
   b(-31,.36+row*.31,235.5+row*.81,29,.72+row*.62,.86,0xc1b49d);
@@ -3415,7 +3448,7 @@ function streetFurniture(){
   p(0,3.204,-.179,2.792,.758,.063,milk);
   sign('自行车棚',s*x,3.204,d-.225,2.662,.659,0,'#fffceb','#107477')
  }
- atSite(69,()=>shelter(1,9.8,63,13));
+ atSite(69,()=>flipped(()=>shelter(1,9.8,63,13)));
  atSite(641,()=>shelter(-1,8.75,635,12));
  // 双色导向牌，箭头由发光小方块拼成。
  function post(s,d,first,dir1,second,dir2){
@@ -3442,15 +3475,15 @@ function streetFurniture(){
   board(0,3.463,.109,2.261,.084,.187,'snow')
  }
  const point=(s,d,...lines)=>atSite(d,()=>post(s,d,...lines));
- point(-1,37,'图书馆',-1,'钟楼',1);
- point(1,110,'跨路连廊',0,'樱花大道',0);
- point(1,273,'田径场',-1,'看台',-1);
- point(-1,388,'银杏大道',0,'湖边栈道',0);
- point(-1,545,'学生公寓',0,'湖边栈道',1);
- point(1,649,'学生公寓',-1,'艺术中心',0);
- point(1,758,'演播中心',-1,'活动中心',0);
- point(-1,875,'活动中心',1,'体育馆',0);
- point(-1,947,'体育馆',1,'松林',0);
+ point(-1,37,'图书馆',-1,'礼仪广场',1);
+ point(1,245,'田径场',-1,'看台',-1);
+ point(1,375,'篮球场',0,'北校门',0);
+ point(-1,545,'北校门',0,'学生公寓',0);
+ point(-1,655,'学生公寓',-1,'艺术中心',0);
+ point(1,845,'艺术演播中心',-1,'跨路连廊',0);
+ point(1,895,'大学生活动中心',0,'室内体育馆',0);
+ point(1,955,'室内体育馆',0,'喷泉广场',0);
+ point(-1,1085,'喷泉广场',0,'南校门',0);
  point(-1,1107,'喷泉广场',1,'南校门',0);
 }
 
@@ -3485,7 +3518,7 @@ function venues(){
     f(u,4.11,1.27,span+1.22,.15,2.85,snow);
   }
   // 田径场
-  siteAt(195.5,333,()=>{
+  siteAt(195.5,283,()=>{
   const cx=-30,cd=195.5,R=21.9;
   for(let side of [-1,1]){
     const a=cd+side*17;
@@ -3534,7 +3567,7 @@ function venues(){
   }
   // 以叠级檐口和密集竖肋构成体育馆的拱形屋盖。
   });
-  siteAt(192,983,()=>{
+  siteAt(192,965,()=>{
   const gym=face(1,12,169),gymSide=face(1,12,169,true);
   gym(14,5.8,-23,28,11.6,46,cream);
   for(let k=0;k<5;k++){
@@ -3625,10 +3658,10 @@ function venues(){
     plaque(name,side*(x+9.46),4.86,d-.9,7.62,1.42,0,'#fff3d0','#ad4532');
     doorway(wall,L/2,6.4,tile,1.5);
   }
-  siteAt(664,664,()=>apartment(-1,11.4,651,7,6,'一号学生公寓'));
-  siteAt(706,706,()=>apartment(-1,11.4,693,7,6,'二号学生公寓'));
+  siteAt(664,622,()=>apartment(-1,11.4,651,7,6,'一号学生公寓'));
+  siteAt(706,664,()=>apartment(-1,11.4,693,7,6,'二号学生公寓'));
   // 湖岸、栈桥、荷叶与水鸟
-  siteAt(280,588,()=>{
+  siteAt(280,505,()=>flipped(()=>{
   apartment(1,36,250,13,5,'湖畔学生公寓');
   const lakeBlue='lake';
   b(20.7,.035,280,26.4,.1,60,lakeBlue);
@@ -3727,19 +3760,19 @@ function venues(){
     skiff.setMatrixAt(i,unit.matrix);skiff.setColorAt(i,new THREE.Color(c))
   });
   skiff.receiveShadow=true;
-  const lakeGroup=section(572).group,mooring=new THREE.Group(),p=routePoint(572);
+  const lakeGroup=section(497).group,mooring=new THREE.Group(),p=routePoint(497);
   mooring.position.set(p.x,0,p.z);mooring.rotation.y=-p.a;lakeGroup.add(mooring);
   mooring.add(skiff);
   waterAnimations.push((t,d)=>{
-    skiff.visible=lakeGroup.visible&&d>455&&d<584;
+    skiff.visible=lakeGroup.visible&&d>400&&d<560;
     if(!skiff.visible)return;
     const q=season===3?0:t;
-    skiff.position.set(13.96+.565*Math.sin(.71*q),.114+.067*Math.sin(q*2.27),.591*Math.sin(.521*q));
+    skiff.position.set(-13.96-.565*Math.sin(.71*q),.114+.067*Math.sin(q*2.27),.591*Math.sin(.521*q));
     skiff.rotation.set(.032*Math.sin(q*1.96),-.442+.111*Math.sin(q*.651),.03*Math.sin(1.77*q))
   });
   // 艺术演播中心：通高幕墙、白色悬挑边框、琴键式遮阳板。
-  });
-  siteAt(365,804,()=>{
+  }));
+  siteAt(365,845,()=>{
   const studio=face(-1,11,336),arts=face(-1,11,336,true);
   studio(13,8.7,-16,26,17.4,32,deep);
   studio(18,13.96,-22,12,12.8,13,steel);
@@ -3781,7 +3814,7 @@ function venues(){
   arts(45,4.43,.62,27,.36,1.85,blue);
   // 大学生活动中心：砖石双翼、层叠露台和明亮的社团展廊。
   });
-  siteAt(373,908,()=>{
+  siteAt(373,905,()=>{
   const hub=face(1,12,348),side=face(1,12,348,true);
   hub(14,6.25,-25,28,12.5,50,brick);
   hub(15,13.9,-28,19,4.2,35,cream);
@@ -4371,16 +4404,45 @@ function drawMap(d){
   mapWeather=weatherKey;
   const q=baseMap.getContext('2d');q.clearRect(0,0,144,136);
   const tile=(x,y,w,h,c)=>{q.fillStyle=c;q.fillRect(Math.round(x),Math.round(y),w,h)};
-  // 地图代表性景物，操场、湖水、广场与林地。
+  // 小地图按真实布局（北朝上）：田径场在东、图书馆居中偏南、公寓在北、
+  // 艺术演播中心椭圆在西、湖居中、南北校门在中轴两端。坐标按环路包围盒比例。
   const green=['#99ca5b','#6dbb53','#e7a73c','#bbdbe6'][season];
   const shade=['#689f48','#45943b','#c07028','#92bccf'][season];
-  for(let [x,y] of [[39,27],[31,34],[102,31],[112,40],[32,98],[45,106],[111,91],[101,106],[98,97]]){
+  const rel=(fx,fy)=>[19+106*fx,18+100*fy];
+  const box=(fx,fy,w,h,c)=>{const [x,y]=rel(fx,fy);tile(x-w/2,y-h/2,w,h,c)};
+  // 中心绿地与湖
+  box(.5,.46,44,34,shade);box(.5,.46,40,30,green);
+  box(.5,.44,17,11,'#7fd9e7');box(.47,.42,9,5,'#a5ecf5');box(.54,.47,7,4,'#5fc6dd');
+  // 田径场（东侧中部，红跑道+绿茵+西侧白色膜顶看台）
+  box(.83,.5,17,30,'#d95b49');box(.83,.5,11,22,green);box(.83,.5,7,16,shade);
+  box(.745,.5,3,20,'#fff6e8');
+  // 篮球/网球场（田径场东、南侧）
+  box(.94,.42,5,8,'#3a7bd5');box(.94,.58,5,8,'#58b368');
+  // 图书馆居中偏南 + 中央轴线到南校门
+  box(.58,.74,20,11,'#c96247');box(.58,.74,16,7,'#da7d55');box(.58,.74,6,9,'#fff2d8');
+  box(.58,.885,4,19,'#f2e3c8');
+  // 学生公寓（北侧偏西一排）与北校门东侧教学楼
+  for(let i=0;i<4;i++)box(.16+i*.09,.1,7,6,i%2?'#e8d3b8':'#f2e3c8');
+  box(.78,.1,12,6,'#e8d3b8');
+  // 艺术演播中心椭圆（西侧中部）与跨路连廊
+  q.fillStyle='#277ba1';q.beginPath();
+  {const [x,y]=rel(.13,.48);q.ellipse(x,y,9,13,0,0,TAU);q.fill()}
+  q.fillStyle='#7fd0ff';q.beginPath();
+  {const [x,y]=rel(.13,.48);q.ellipse(x,y,5.5,9,0,0,TAU);q.fill()}
+  box(.045,.48,4,3,'#f2e3c8');
+  // 教学楼群（西南）与喷泉广场（南侧）
+  box(.2,.8,16,10,'#e8d3b8');box(.2,.8,12,6,'#da7d55');
+  box(.4,.9,12,7,'#f5dfc3');box(.4,.9,4,4,'#7fd9e7');
+  // 四角林地
+  for(let [fx,fy] of [[.1,.12],[.9,.12],[.1,.88],[.9,.88],[.3,.3],[.68,.28]]){
+   const [x,y]=rel(fx,fy);
    tile(x-1,y+1,2,5,'#bc8052');tile(x-4,y-2,8,5,shade);tile(x-3,y-5,6,6,green);
    tile(x-1,y-6,3,3,season===0?'#ffacc2':green)
   }
-  tile(60,6,26,6,'#c96247');tile(57,8,32,3,'#da7d55');tile(62,8,22,3,green);
-  tile(107,46,9,16,'#7fd9e7');tile(104,51,9,9,'#7fd9e7');tile(109,49,5,2,'#e5f9f5');
   trace(q,LAP,11,'#68412b');trace(q,LAP,7,'#f6ce94');
+  // 南/北校门标记（中轴两端，金色门柱）
+  for(let fy of [.995,.005]){const [x,y]=rel(.58,fy);
+   tile(x-6,y-2,3,5,'#e49b1b');tile(x+3,y-2,3,5,'#e49b1b');tile(x-6,y-3,12,2,'#b1422a')}
   trace(q,LAP,2,'#ffebbf')
  }
  pen.clearRect(0,0,144,136);pen.drawImage(baseMap,0,0);
@@ -4536,7 +4598,7 @@ function stampStation(index){
  shake=max(shake,.14);tone(392,392,.14,.06,0,'triangle');tone(587,587,.18,.05,.09,'triangle');
  if(stamps.size>=stations.length&&!stampFull){
   stampFull=true;keys++;saveKeys();points+=500;digits('score',points);
-  powerToast('十章集齐！奖励钥匙 +1 · 500 分');[659,784,988,1319].forEach((f,i)=>tone(f,f,.24,.06,i*.1,'triangle'))
+  powerToast('十一章集齐！奖励钥匙 +1 · 500 分');[659,784,988,1319].forEach((f,i)=>tone(f,f,.24,.06,i*.1,'triangle'))
  }else powerToast(name+' 打卡！集章 '+stamps.size+'/'+stations.length)
 }
 let mode='title',intro=0,shake=0,jumpBuffer=0,best=0,shown=-1,gameClock=0;
@@ -4656,7 +4718,7 @@ function showRevive(){
  const btn=$('reviveBtn');
  btn.innerHTML=ico('key')+'用钥匙复活 ×'+keys;
  btn.disabled=keys<=0;
- $('reviveHint').textContent=keys>0?'复活后原地继续，分数距离不清零':'没有钥匙了，赛道上和集齐十章都能拿到';
+ $('reviveHint').textContent=keys>0?'复活后原地继续，分数距离不清零':'没有钥匙了，赛道上和集齐十一章都能拿到';
  $('revive').hidden=false;
  const arc=$('reviveArc'),C=2*Math.PI*40;arc.style.strokeDasharray=C;
  reviveEnd=performance.now()+5000;
@@ -5002,7 +5064,7 @@ const READ_LINES=['春眠不觉晓，处处闻啼鸟。夜来风雨声，花落�
  '读书破万卷，下笔如有神。',
  '海内存知己，天涯若比邻。',
  '少壮不努力，老大徒伤悲。'];
-function readingZone(){const d=travel%LAP;return mode==='play'&&soundOn&&d>100&&d<275}
+function readingZone(){const d=travel%LAP;return mode==='play'&&soundOn&&d>15&&d<95}
 function updateReading(){
  if(!('speechSynthesis' in window))return;
  if(!readingZone()){if(reading){reading=false;speechSynthesis.cancel()}return}
@@ -5059,14 +5121,14 @@ function hit(o){
  if(lives===0)showRevive()
 }
 const EGG_SPOTS=[
- [19,'门卫敬礼：同学好！',0],
- [122,'路过小情侣，甜度 +10',10],
- [182,'樱花树下的一对，甜度 +10',10],
+ [3,'门卫敬礼：同学好！',0],
+ [62,'路过小情侣，甜度 +10',10],
+ [215,'樱花树下的一对，甜度 +10',10],
  [392,'操场边散步的一对，甜度 +10',10],
- [448,'湖边的一对，甜度 +10',10],
- [470,'咩～小绵羊在吃草',5],
+ [520,'湖边的一对，甜度 +10',10],
+ [475,'咩～小绵羊在吃草',5],
  [206,'信息学院：Hello World！',10],
- [702,'公寓门口的一对，甜度 +10',10],
+ [695,'公寓门口的一对，甜度 +10',10],
  [1118,'喷泉旁的一对，甜度 +10',10],
 ];
 let dustTime=0;
