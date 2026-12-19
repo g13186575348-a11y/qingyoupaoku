@@ -8,7 +8,7 @@
 方向键/A D 变道，空格跳跃，触屏滑动；收集小鱼干，躲避障碍。
 四季与昼夜可切换：春樱花、夏绿、秋金红、冬雪，夜晚路灯与窗户亮灯。9 款皮肤可选，集满 50 条小鱼干解锁金色招财猫。
 
-在线游玩：https://g13186575348-a11y.github.io/CalicoCat-Campus-Run/
+在线游玩：https://g13186575348-a11y.github.io/qingyoupaoku/
 
 打开 index.html 即可游玩。
 
