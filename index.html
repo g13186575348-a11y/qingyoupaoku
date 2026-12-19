@@ -4816,7 +4816,7 @@ function soundIcon(){
 }
 soundIcon();
 function tap(){initAudio();tone(570,790,.119,.038)}
-$('sound').onclick=()=>{soundOn=!soundOn;soundIcon();tap()};
+$('sound').onclick=()=>{soundOn=!soundOn;soundIcon();if(soundOn)startBgm();tap()};
 $('season').onclick=()=>{season=(season+1)%4;weather();tap()};
 $('time').onclick=()=>{night=!night;weather();tap()};
 function begin(){
@@ -5270,6 +5270,72 @@ function updateMurmur(){
   }
  }
 }
+// 背景音乐：WebAudio 程序化合成原创旋律，零外部音频/版权素材。
+// 八音盒主旋律（C 大调五声音阶，8 小节循环，112 BPM）+ 软贝斯 + 轻打击 + 回声。
+// 用户手势后启动；与声音开关联动；读书嘈杂声段自动压低；暂停变小、结算停乐（保留原结算 jingle）。
+let bgmGain=null,bgmAnalyser=null,bgmTimer=0,bgmStep=0,bgmNext=0,bgmGainTick=0,bgmNotes=0;
+const BGM_STEP=60/112/2;
+const BGM_MELODY=[76,79,81,79,76,74,76,0, 76,74,72,74,76,0,79,76, 77,76,74,76,77,81,79,76, 74,76,79,0,81,79,76,74, 76,79,84,81,79,76,79,81, 81,79,76,74,72,74,76,0, 77,76,74,77,81,79,77,76, 74,71,74,79,76,74,72,0];
+const BGM_BASS=[48,45,41,43,48,45,50,43];
+const BGM_CHORD=[[72,76,79],[69,72,76],[65,69,72],[67,71,74],[72,76,79],[69,72,76],[62,65,69],[67,71,74]];
+const midiF=m=>440*Math.pow(2,(m-69)/12);
+function buildBgm(){
+ if(bgmGain||!ac)return;
+ bgmGain=ac.createGain();bgmGain.gain.value=0;
+ bgmAnalyser=ac.createAnalyser();bgmAnalyser.fftSize=512;
+ bgmGain.connect(bgmAnalyser);bgmAnalyser.connect(ac.destination);
+ const delay=ac.createDelay(1);delay.delayTime.value=BGM_STEP*1.5;
+ const fb=ac.createGain();fb.gain.value=.24;
+ const wet=ac.createGain();wet.gain.value=.16;
+ bgmGain.connect(delay);delay.connect(fb);fb.connect(delay);delay.connect(wet);wet.connect(bgmAnalyser);
+}
+function bgmNote(m,t,vol,dur,type){
+ const o=ac.createOscillator(),g=ac.createGain();
+ o.type=type;o.frequency.value=midiF(m);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);
+ g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g);g.connect(bgmGain);o.start(t);o.stop(t+dur+.05);bgmNotes++;
+}
+function bgmTick(t,vol){
+ const len=ac.sampleRate*.05,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+ const src=ac.createBufferSource();src.buffer=buf;
+ const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=6500;
+ const g=ac.createGain();g.gain.value=vol;
+ src.connect(hp);hp.connect(g);g.connect(bgmGain);src.start(t);
+}
+function bgmSchedule(){
+ updateBgm();
+ if(!ac||!soundOn||mode==='over'){if(ac)bgmNext=Math.max(bgmNext,ac.currentTime+.06);return}
+ if(bgmNext<ac.currentTime)bgmNext=ac.currentTime+.06;
+ while(bgmNext<ac.currentTime+.32){
+  const t=bgmNext,step=bgmStep%64,bar=(step/8)|0,pos=step%8;
+  const m=BGM_MELODY[step];
+  if(m){bgmNote(m,t,.55,.95,'sine');bgmNote(m+12,t,.13,.4,'triangle')}
+  if(pos===0){bgmNote(BGM_BASS[bar],t,.34,1.1,'triangle');for(const c of BGM_CHORD[bar])bgmNote(c,t,.07,1.4,'sine')}
+  if(pos===4)bgmNote(BGM_BASS[bar]+7,t,.2,.7,'triangle');
+  if(pos%2===1)bgmTick(t,.16);else if(pos===0||pos===4)bgmTick(t,.07);
+  bgmStep++;bgmNext+=BGM_STEP;
+ }
+}
+function startBgm(){
+ initAudio();if(!ac)return;
+ if(ac.state==='suspended')ac.resume();
+ buildBgm();
+ if(!bgmTimer){bgmNext=ac.currentTime+.06;bgmTimer=setInterval(bgmSchedule,90);bgmSchedule()}
+}
+function updateBgm(){
+ if(!bgmGain||!ac)return;
+ const now=performance.now()/1000;if(now-bgmGainTick<.15)return;bgmGainTick=now;
+ let target=0;
+ if(soundOn&&!document.hidden){
+  target=mode==='play'?.15:mode==='title'?.11:mode==='pause'?.04:mode==='revive'?.05:0;
+  target*=1-Math.min(.55,murmurLevel*1.25);
+ }
+ bgmGain.gain.setTargetAtTime(target,ac.currentTime,.25);
+}
+addEventListener('pointerdown',startBgm,{passive:true});
+addEventListener('keydown',startBgm);
 function collect(o){
  const isStudy=study.includes(o.kind);
  const gain=Math.round((o.kind==='goldfish'?100:isStudy?(o.kind==='book'?30:20):10)*diff()[5]*(doubleT>0?2:1));
@@ -5444,7 +5510,7 @@ function paint(dt){
   drone.rotation.set(sin(t*.7)*.07,-dp.a+sin(t*.31)*.5,cos(t*.6)*.09,'YXZ');
   for(let i=0;i<droneRotors.length;i++)droneRotors[i].rotation.y=t*(i%2?42:-42);
  }
- updateMurmur();
+ updateMurmur();updateBgm();
  paintProps(d);
  falling(t,d);sparks(dt,d);
  if(mode==='title'){
@@ -5497,7 +5563,7 @@ function loop(now){
 }
 window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,stamps:stamps.size,slideT:+slideT.toFixed(2),slideCombo,height:+height.toFixed(2)}),chooseDiff,choosePet,setLane:v=>lane=v,
  activateBoard,goHome,spawn:(kind,dist=2.2)=>take(kind,kind==='widebeam'?0:lane,travel+dist),spawnWide:(dist=16,fl=0)=>{take('widebeam',0,travel+dist);for(let j=-2;j<=2;j++)take('fish',fl,travel+dist+j*1.7,-.58,true)},
- murmur:()=>{let rms=0;if(murmurAnalyser){const a=new Float32Array(murmurAnalyser.fftSize);murmurAnalyser.getFloatTimeDomainData(a);rms=Math.sqrt(a.reduce((t,v)=>t+v*v,0)/a.length)}return{built:!!murmur,level:+murmurLevel.toFixed(3),gain:murmurGain?+murmurGain.gain.value.toFixed(3):0,rms:+rms.toFixed(4),acState:ac?ac.state:'none'}},hitTest:()=>hit({used:false,d:travel}),clearStuff:()=>{while(stuff.length)recycle(stuff.length-1)}};
+ bgm:()=>{let rms=0;if(bgmAnalyser){const a=new Float32Array(bgmAnalyser.fftSize);bgmAnalyser.getFloatTimeDomainData(a);rms=Math.sqrt(a.reduce((t,v)=>t+v*v,0)/a.length)}return{built:!!bgmGain,timer:!!bgmTimer,step:bgmStep,notes:bgmNotes,gain:bgmGain?+bgmGain.gain.value.toFixed(3):0,rms:+rms.toFixed(4),acState:ac?ac.state:'none',soundOn}},murmur:()=>{let rms=0;if(murmurAnalyser){const a=new Float32Array(murmurAnalyser.fftSize);murmurAnalyser.getFloatTimeDomainData(a);rms=Math.sqrt(a.reduce((t,v)=>t+v*v,0)/a.length)}return{built:!!murmur,level:+murmurLevel.toFixed(3),gain:murmurGain?+murmurGain.gain.value.toFixed(3):0,rms:+rms.toFixed(4),acState:ac?ac.state:'none'}},hitTest:()=>hit({used:false,d:travel}),clearStuff:()=>{while(stuff.length)recycle(stuff.length-1)}};
 $('loading').hidden=true;$('start').hidden=$('hint').hidden=false;$('pickPanel').hidden=false;document.body.classList.add('onTitle');showPets();showDiff();applyCollege();
 requestAnimationFrame(loop);
 }
