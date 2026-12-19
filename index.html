@@ -54,6 +54,7 @@ h1{position:absolute;top:12%;left:50%;transform:translateX(-50%);margin:0;width:
 #menu{position:fixed;inset:0;background:#1c122e61;display:grid;place-items:center;z-index:9}
 #menu[hidden]{display:none}
 #menuBtn{font-size:22px;font-weight:900}
+body.xmas #editionBadge{--paper:#ffe3e3;color:#7a1020}
 #editionBadge{position:absolute;top:36%;left:50%;transform:translateX(-50%);padding:.3em .7em;font-weight:900;font-size:clamp(12px,2.2vw,16px);color:#0b3b5e;--paper:#bfe8ff;white-space:nowrap;z-index:3}
 #routeLine{position:absolute;top:calc(36% + 2.6em);left:50%;transform:translateX(-50%);padding:.22em .9em;font-weight:800;font-size:clamp(12px,2.2vw,16px);color:#5a3a12;--paper:#fff3c4;white-space:nowrap;z-index:3}
 @media(max-aspect-ratio:1/1){#routeLine{top:calc(37.5% + 2.6em)}}
@@ -805,7 +806,7 @@ sun.shadow.bias=-.00023;sun.shadow.normalBias=.035;
 scene.fog=new THREE.Fog(0xcbefff,42,158);
 let seed=621;
 const rand=()=>((seed=seed*16807%2147483647)/2147483647),pick=a=>a[floor(rand()*a.length)];
-let season=0,night=false;
+let season=3,night=false,xmas=true; // 圣诞版：默认圣诞季（冬季雪景+装饰），季节按钮可切回四季
 const sky=new THREE.Mesh(new THREE.SphereGeometry(212,16,8),new THREE.ShaderMaterial({
  side:THREE.BackSide,depthWrite:false,fog:false,
  uniforms:{top:{value:new C()},low:{value:new C()}},
@@ -870,14 +871,14 @@ function shifted(ds,fn){const p=dShift;dShift=p+ds;try{return fn()}finally{dShif
 function block(x,y,d,w,h,l,col,yaw=0){
  x*=flipX;d+=dShift;yaw*=flipX;
  const sec=section(d),p=sitePoint(d,x);
- let type=warm?'flower':typeof col!=='string'?'base':col.startsWith('leaf')||col.startsWith('gink')?'leaf':
+ let type=warm?'flower':typeof col!=='string'?'base':col.startsWith('xmasGlow')?'xmasGlow':col.startsWith('xmas')?'xmas':col.startsWith('leaf')||col.startsWith('gink')?'leaf':
  col.startsWith('flower')?'flower':col.startsWith('petal')?'petal':col.startsWith('pane')||col==='lamp'||col==='light'?'glass':col==='snow'||col==='ice'?'snow':'base';
  (sec.batches[type]??=[]).push([x,y,-d,w,h,l,col,yaw-p.a,p.x,p.z]);
 }
 function pack(){
  for(const s of chunks){
   for(const [type,items] of Object.entries(s.batches)){
-   const mesh=new THREE.InstancedMesh(cube,type==='glass'?flat:solid,items.length);
+   const mesh=new THREE.InstancedMesh(cube,type==='glass'||type==='xmasGlow'?flat:solid,items.length);
    // 根据方块的大小安排远景细节层次，让远处的建筑先显示主体。
    const rank=([x,y,z,w,h,l])=>{
     const big=max(w,h,l),small=min(w,h,l),mid=w+h+l-big-small;
@@ -892,7 +893,7 @@ function pack(){
    items.sort((a,b)=>rank(a)-rank(b));
    const counts=[0,0,0,0,0];
    for(let item of items)for(let j=rank(item);j<5;j++)counts[j]++;
-   mesh.castShadow=mesh.receiveShadow=type!=='glass';
+   mesh.castShadow=mesh.receiveShadow=type!=='glass'&&type!=='xmasGlow';
    const recolor=[];
    items.forEach(([x,y,z,w,h,l,c,ang,px,pz],i)=>{
     tmp.position.set(px,y,pz);tmp.scale.set(w,h,l);tmp.rotation.set(0,ang,0);tmp.updateMatrix();
@@ -1020,7 +1021,7 @@ function cpack(){
  for(const s of collegeChunks){
   for(const [type,items] of Object.entries(s.batches)){
    if(!items.length)continue;
-   const mesh=new THREE.InstancedMesh(cube,type==='glass'?flat:solid,items.length);
+   const mesh=new THREE.InstancedMesh(cube,type==='glass'||type==='xmasGlow'?flat:solid,items.length);
    const rank=([x,y,z,w,h,l])=>{
     const big=max(w,h,l),small=min(w,h,l),mid=w+h+l-big-small;
     if(big>7||mid>2.8||h>3.3||y>2&&w>1.9&&l<.25)return 0;
@@ -1033,7 +1034,7 @@ function cpack(){
    items.sort((a,b)=>rank(a)-rank(b));
    const counts=[0,0,0,0,0];
    for(let item of items)for(let j=rank(item);j<5;j++)counts[j]++;
-   mesh.castShadow=mesh.receiveShadow=type!=='glass';
+   mesh.castShadow=mesh.receiveShadow=type!=='glass'&&type!=='xmasGlow';
    items.forEach(([x,y,z,w,h,l,c,ang,px,pz],i)=>{
     tmp.position.set(px,y,pz);tmp.scale.set(w,h,l);tmp.rotation.set(0,ang,0);tmp.updateMatrix();
     mesh.setMatrixAt(i,tmp.matrix);
@@ -1766,10 +1767,12 @@ function weather(){
   pane:night?0xffcc61:0x479aca,pane2:night?0xffee9a:0x77c5e3,pane3:night?0x394573:0x316c9b,
   lamp:night?0xffd369:0xfff1b6,light:night?0xfffed5:0xfffbd8,
   road:season===3?0xa9bcd1:0xe2b782,road1:season===3?0xb7c8d6:0xecc38d,road2:season===3?0xacbfd3:0xe8be88,
-  speck:season===3?0xd6e5e5:0xf6d59f,speck2:season===3?0x9fb3c9:0xd6aa7b
+  speck:season===3?0xd6e5e5:0xf6d59f,speck2:season===3?0x9fb3c9:0xd6aa7b,
+  xmasTree:0x1e7a46,xmasTree2:0x2a9d5c,xmasTrunk:0x7a4a2b,xmasRed:0xd7263d,xmasGold:0xffc93c,xmasWhite:0xffffff,xmasPink:0xff8fab,xmasBlue:0x4cc9f0,
+  xmasGlowR:0xff3355,xmasGlowY:0xffd93d,xmasGlowG:0x51e07a,xmasGlowB:0x4cc9f0,xmasGlowP:0xff8fab,xmasGlowW:0xfff6d8
  }).forEach(([k,c])=>map[k]=new C(c));
  for(let s of chunks)for(let {type,mesh,recolor} of s.meshes){
-  mesh.visible=type==='leaf'||type==='petal'||type==='flower'?season!==3:type!=='snow'||season===3;
+  mesh.visible=type==='xmas'||type==='xmasGlow'?xmas:type==='leaf'||type==='petal'||type==='flower'?season!==3:type!=='snow'||season===3;
   for(let [i,k] of recolor)mesh.setColorAt(i,map[k]||white);
   if(recolor.length)mesh.instanceColor.needsUpdate=true
  }
@@ -1782,9 +1785,10 @@ function weather(){
  scene.fog.far=software?118:152;scene.fog.color.set(night?0x403d73:[0xbde9fb,0xc2edfa,0xfde7ce,0xd6edff][season]);
  shadowDirty=true;stillDirty=true;
  document.body.classList.toggle('night',night);
- $('season').innerHTML=ico(['spring','summer','autumn','winter'][season])+'<span>'+['春季','夏季','秋季','冬季'][season]+'</span>'+ico('chev');
+ document.body.classList.toggle('xmas',xmas);
+ $('season').innerHTML=xmas?'🎄<span>圣诞</span>'+ico('chev'):ico(['spring','summer','autumn','winter'][season])+'<span>'+['春季','夏季','秋季','冬季'][season]+'</span>'+ico('chev');
  $('time').innerHTML=ico(night?'moon':'sun')+'<span>'+(night?'夜晚':'白天')+'</span>';
- $('season').title='切换季节 · '+['春','夏','秋','冬'][season];$('time').title=night?'切换到白天':'切换到夜晚';
+ $('season').title=xmas?'圣诞季 · 点按切回四季':'切换季节 · '+['春','夏','秋','冬'][season];$('time').title=night?'切换到白天':'切换到夜晚';
 }
 
 // 天幕、远山与星月。用成组的长方体塑造远近不同的轮廓。
@@ -2409,6 +2413,15 @@ function makeCat(skin='calico',species='cat') {
     const width=HS||robot?.01:sheep?5.6-i*.22:dog?4.4-.16*i:i===11?3.7:4.7-.025*i;
     box(jointTail,col,0,0,0,width,width,width);
   });
+
+  // 圣诞帽（全角色）：pose 里按 xmas 显隐
+  const hatStart=cubes.length;
+  box(face,0xffffff,0,9.3,0,25,3.2,17.5);
+  box(face,0xd7263d,0,11.6,0,21,3.4,15);
+  box(face,0xd7263d,1.5,14.4,0,16.5,3.2,12);
+  box(face,0xe83a4d,4,17,0,12,3,9);
+  box(face,0xe83a4d,7,19.3,0,8,2.8,6.5);
+  box(face,0xffffff,10.5,20.6,0,4.6,4.6,4.6);
   const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),cubes.length);
   cubes.forEach(({color},i)=>mesh.setColorAt(i,new THREE.Color(color)));
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -2449,6 +2462,7 @@ function makeCat(skin='calico',species='cat') {
     rig.updateMatrixWorld(true);
     for(let i=0;i<cubes.length;i++){
       const p=cubes[i];
+      if(i>=hatStart&&!xmas){mesh.setMatrixAt(i,m.makeScale(0,0,0));continue}
       mesh.setMatrixAt(i,m.multiplyMatrices(p.node.matrixWorld,p.shape));
     }
     mesh.instanceMatrix.needsUpdate=true;
@@ -4229,6 +4243,10 @@ function model(kind){
  const box=(w,h,l,c,y=0,z=0)=>add(0,h/2+y,z,w,h,l,c);
  if(kind==='barrier'||kind==='crate'||kind==='puddle'||kind==='homework'||kind==='backpack'||kind==='bookwall'||kind==='beam'||kind==='widebeam'||kind==='rail'){
   collegeObstacle(kind,add,box);
+ }else if(kind==='gift'){
+  add(0,0,0,1.05,.82,1.05,0xd7263d);add(0,.5,0,1.16,.24,1.16,0xe83a4d);
+  add(0,.08,0,.3,1.0,1.18,0xffc93c);add(0,.08,0,1.18,1.0,.3,0xffc93c);
+  add(-.2,.72,0,.36,.26,.36,0xffc93c);add(.2,.72,0,.36,.26,.36,0xffc93c);
  }else if(kind==='fish'||kind==='goldfish'){
   // 金黄鱼干，深色轮廓和两侧鱼鳍
   const rows=['....OOOOOO......','..OOYYYYYYOO..OO','.OYYHHHYYYYYOOYO','OYHHYYYYYYYYYYYO','OYYOBYYYYYAAAYYO','OYYBOYYYYAAYYAAO','OYYYYYYYYYAAAYYO','.OAAAAAAAAAOOOYO','..OOAAAAAAO...OO','....OOOOOO......'];
@@ -4380,7 +4398,39 @@ add(.95,.42,0,.36,.36,.2,0xffc93c);
  mesh.receiveShadow=!['fish','bone','grass','pack','comb','bun'].includes(kind);mesh.count=0;scene.add(mesh);
  return {mesh,matrices}
 }
-campus();pack();buildCollege((()=>{try{return localStorage.getItem('calico-campus-college')}catch{return null}})()||'信息学院');weather();
+
+// 圣诞装饰：跑道两侧圣诞树彩灯、跨道灯串拱门、礼物堆。xmas 类型由 weather() 统一显隐。
+function xmasDecor(){
+ const glow=['xmasGlowR','xmasGlowY','xmasGlowG','xmasGlowB','xmasGlowP'];
+ const gift=(x,d,s,c1,c2)=>{block(x,.34*s,d,.92*s,.68*s,.92*s,c1);block(x,.74*s,d,1.02*s,.16*s,1.02*s,c1);
+  block(x,.45*s,d,.24*s,.95*s,1.04*s,c2);block(x,.45*s,d,1.04*s,.95*s,.24*s,c2);
+  block(x-.16*s,.95*s,d,.3*s,.22*s,.3*s,c2);block(x+.16*s,.95*s,d,.3*s,.22*s,.3*s,c2)};
+ const tree=(x,d,s)=>{
+  block(x,.5*s,d,.42*s,1*s,.42*s,'xmasTrunk');
+  const layers=[[2.5,1.15],[2.0,2.05],[1.5,2.9],[1.0,3.7]];
+  layers.forEach(([w,y],i)=>{
+   block(x,y*s,d,w*s,.95*s,w*s,i%2?'xmasTree2':'xmasTree');
+   block(x,(y+.5)*s,d,w*.72*s,.14*s,w*.72*s,'xmasWhite');
+   for(let k=0;k<8;k++){const a=k/8*PI*2+i*.7;
+    block(x+cos(a)*w*.52*s,(y-.18)*s,d+sin(a)*w*.52*s,.17*s,.17*s,.17*s,glow[(k+i)%5])}
+  });
+  block(x,4.55*s,d,.34*s,.34*s,.34*s,'xmasGlowY');
+  block(x,4.55*s,d,.62*s,.13*s,.13*s,'xmasGlowY');block(x,4.55*s,d,.13*s,.13*s,.62*s,'xmasGlowY');
+  gift(x+1.5*s,d+.7*s,.8*s,'xmasRed','xmasGold');gift(x-1.4*s,d-.6*s,.62*s,'xmasBlue','xmasWhite');
+ };
+ tree(-7.2,17,2.1);tree(7.4,21,1.7);tree(-7,32,1.4);tree(7.2,40,1.25);
+ for(let d=75;d<LAP;d+=60){const side=((d/60)|0)%2?1:-1;tree(side*7,d,1.05+((d*7)%10)/22)}
+ for(let d=105;d<LAP;d+=90){const side=((d/90)|0)%2?-1:1;
+  gift(side*5.6,d,1,'xmasRed','xmasGold');gift(side*6.5,d+1.2,.75,'xmasPink','xmasWhite');gift(side*5.7,d+2.1,.6,'xmasBlue','xmasGold')}
+ // 跨道彩灯拱门
+ for(let d=60;d<LAP;d+=150){
+  for(const side of[-1,1]){block(side*5.3,2.6,d,.3,5.2,.3,'xmasTrunk');
+   for(let k=0;k<5;k++)block(side*5.3,.8+k*1.05,d,.2,.2,.2,glow[k%5])}
+  for(let k=0;k<=16;k++){const x=-5.3+k*(10.6/16),y=5.45-Math.sin(k/16*PI)*.85;
+   block(x,y,d,.19,.19,.19,glow[k%5])}
+ }
+}
+campus();xmasDecor();pack();buildCollege((()=>{try{return localStorage.getItem('calico-campus-college')}catch{return null}})()||'信息学院');weather();
 const glowLights=nightLights();
 // 皮肤与本局积分分别保存。一次拾取计一条小鱼干，跨局累计到 50 条。
 const closet=$('closet'),stage=$('catStage'),skinGrid=$('wardrobeGrid');
@@ -4744,7 +4794,7 @@ scene.add(cat.root,shade);
 const pawLight=new THREE.PointLight(0xffdbad,0,8,1.7);scene.add(pawLight);
 const models={},pools={},obstacles=['barrier','crate','puddle','homework','backpack','bookwall','beam'],study=['book','pencil','apple'];
 const powers=['board','magnet','double','shield','shoes','key','jet','badge'];
-const kinds=['fish','goldfish','bone','goldbone','grass','goldgrass','pack','goldpack','comb','goldcomb','bun','goldbun',...study,...obstacles,'widebeam','rail',...powers],propMatrix=new THREE.Matrix4();
+const kinds=['fish','goldfish','gift','bone','goldbone','grass','goldgrass','pack','goldpack','comb','goldcomb','bun','goldbun',...study,...obstacles,'widebeam','rail',...powers],propMatrix=new THREE.Matrix4();
 for(const k of kinds){models[k]=model(k);pools[k]=[]}
 function rebuildObstacleModels(){
  for(const k of [...obstacles,'widebeam','rail',...study]){
@@ -4760,7 +4810,7 @@ propShadows.count=0;propShadows.frustumCulled=false;
 propShadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(propShadows);
 const LANE=2.74;
 let stuff=[];
-const FISH_KINDS=new Set(['fish','goldfish',...study]),POWER_KINDS=new Set(powers);
+const FISH_KINDS=new Set(['fish','goldfish','gift',...study]),POWER_KINDS=new Set(powers);
 function take(kind,lane,dist,alt=0,low=false){
 const item=pools[kind].pop()||{kind};
 Object.assign(item,{lane,d:dist,alt,x:lane*LANE,used:false,low,passed:false,
@@ -4913,7 +4963,7 @@ function paintProps(d){
   tmp.scale.set(1,1,1);tmp.position.set(q.x,0,q.z);tmp.rotation.set(0,-q.a,0);
   if(fish){
    // 吃食缩小到约六成，判定半径保持原样；每种姿态不同，远处也能分清
-   const fs={fish:.6,goldfish:.68,book:.58,pencil:.6,apple:.6,magnet:.62,double:.62,shield:.62,shoes:.65,key:.7,board:.78}[o.kind]||1; // 主题收集物同尺寸
+   const fs={fish:.6,goldfish:.68,gift:.85,book:.58,pencil:.6,apple:.6,magnet:.62,double:.62,shield:.62,shoes:.65,key:.7,board:.78}[o.kind]||1; // 主题收集物同尺寸
    tmp.scale.set(fs,fs,fs);
    tmp.position.y=1.02+o.alt+.115*sin(gameClock*4+o.d*.45);
    tmp.rotation.y+=.59*sin(gameClock*2.9+o.d*.08);
@@ -4993,6 +5043,7 @@ for(const fl of [-1,0,1])take('fish',fl,nextRow,1.65); // 栏杆上高位鱼干�
    take(isGold?'goldfish':isStudy?(rowIndex%8===5&&rowIndex%4===1?'book':study[(rowIndex/3|0)%3]):'fish',
     L,nextRow+off+jit(),isGold?1.65:isStudy?[0,.85,1.65][(rowIndex/3|0)%3]:alt);
   });
+  if(xmas&&rowIndex%6===3)take('gift',fishLane,nextRow+13,.85); // 圣诞礼物盒
   if(rowIndex===7)take('magnet',fishLane,nextRow+8);
   else if(rowIndex===9)take('board',fishLane,nextRow+8);
   else if(rowIndex>9&&rowIndex%9===4)take(powers[1+((rowIndex/9|0)%4)],fishLane,nextRow+8);
@@ -5131,7 +5182,7 @@ function soundIcon(){
 soundIcon();
 function tap(){initAudio();tone(570,790,.119,.038)}
 $('sound').onclick=()=>{soundOn=!soundOn;soundIcon();if(soundOn)startBgm();tap()};
-$('season').onclick=()=>{season=(season+1)%4;weather();tap()};
+$('season').onclick=()=>{if(xmas){xmas=false;season=0}else if(season===3){xmas=true}else season++;weather();updateSummary();tap()};
 $('time').onclick=()=>{night=!night;weather();tap()};
 function begin(){
  if(mode==='pause'){
@@ -5288,6 +5339,18 @@ function drawCard(){
  const d=new Date();
  g.font='700 32px "PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle='#8a5a33';
  g.fillText(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' · 打开链接即玩，不用下载',540,by+bh+100);
+ if(xmas){ // 圣诞边框：红绿双框+彩灯+雪点
+  g.strokeStyle='#c81e3a';g.lineWidth=34;g.strokeRect(17,17,1046,1316);
+  g.strokeStyle='#1e7a46';g.lineWidth=10;g.strokeRect(48,48,984,1254);
+  const bulb=['#ff3355','#ffd93d','#51e07a','#4cc9f0','#ff8fab'];
+  for(let i=0;i<24;i++){g.fillStyle=bulb[i%5];g.beginPath();g.arc(70+i*41,17,13,0,7);g.fill();
+   g.fillStyle=bulb[(i+2)%5];g.beginPath();g.arc(70+i*41,1333,13,0,7);g.fill()}
+  for(let i=0;i<30;i++){g.fillStyle=bulb[i%5];g.beginPath();g.arc(17,80+i*41,13,0,7);g.fill();
+   g.fillStyle=bulb[(i+3)%5];g.beginPath();g.arc(1063,80+i*41,13,0,7);g.fill()}
+  g.fillStyle='#ffffffcc';for(let i=0;i<90;i++){g.beginPath();g.arc((i*137)%1040+20,(i*211)%1310+20,3+(i%3)*2,0,7);g.fill()}
+  g.textAlign='center';g.font='900 44px "PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle='#c81e3a';
+  g.fillText('🎄 圣诞快乐',540,1306);
+ }
  cardCanvas=c;
  $('cardImg').src=c.toDataURL('image/png');
  return c
@@ -5522,7 +5585,7 @@ powerToast(await copyText('高加杨')?'已复制，抖音搜：高加杨':'抖�
 let menuWasPlay=false;
 function updateSummary(){
  const c=COLLEGES.find(([n])=>n===collegeId)||COLLEGES[0];
- $('editionBadge').textContent='青幼 · '+c[1]+' '+c[0]+' · '+petName()+({dog:' 🦴',sheep:' ☁',pig:' 🐷',zhang:' 🎒',leng:' 💈'}[themePet]||'')+' · '+diffName();
+ $('editionBadge').textContent=(xmas?'🎄 圣诞版 · ':'')+'青幼 · '+c[1]+' '+c[0]+' · '+petName()+({dog:' 🦴',sheep:' ☁',pig:' 🐷',zhang:' 🎒',leng:' 💈'}[themePet]||'')+' · '+diffName();
 }
 function applyCollege(){
  const c=COLLEGES.find(([n])=>n===collegeId)||COLLEGES[0];
@@ -5559,7 +5622,7 @@ function refreshMenu(){
  for(const b of $('menuDiff').children)b.setAttribute('aria-pressed',String(b.dataset.diff===diffId));
  for(const b of $('menuPet').children)b.setAttribute('aria-pressed',String(b.dataset.pet===petId));
  $('menuSound').textContent='声音：'+(soundOn?'开':'关');
- $('menuSeason').textContent=['春季','夏季','秋季','冬季'][season];
+ $('menuSeason').textContent=xmas?'🎄 圣诞':['春季','夏季','秋季','冬季'][season];
  $('menuTime').textContent=night?'夜晚':'白天';
  $('menuContinue').textContent=menuWasPlay?'继续游戏':'开始游戏';
 }
@@ -5833,6 +5896,10 @@ const BGM_STEP=60/112/2;
 const BGM_MELODY=[76,79,81,79,76,74,76,0, 76,74,72,74,76,0,79,76, 77,76,74,76,77,81,79,76, 74,76,79,0,81,79,76,74, 76,79,84,81,79,76,79,81, 81,79,76,74,72,74,76,0, 77,76,74,77,81,79,77,76, 74,71,74,79,76,74,72,0];
 const BGM_BASS=[48,45,41,43,48,45,50,43];
 const BGM_CHORD=[[72,76,79],[69,72,76],[65,69,72],[67,71,74],[72,76,79],[69,72,76],[62,65,69],[67,71,74]];
+// 圣诞铃原创旋律（G大调雪橇感，程序化合成）
+const XMAS_MELODY=[79,0,83,79,86,0,83,79, 81,0,79,76,74,0,76,79, 79,0,83,79,86,0,88,86, 83,81,79,76,74,0,0,0, 79,0,83,79,86,0,83,79, 81,0,84,81,79,0,76,74, 76,0,79,76,81,0,79,74, 76,0,0,0,74,0,79,0];
+const XMAS_BASS=[43,43,48,50,43,48,50,43];
+const XMAS_CHORD=[[71,74,79],[71,74,79],[72,76,79],[74,78,81],[71,74,79],[72,76,79],[74,78,81],[71,74,79]];
 const midiF=m=>440*Math.pow(2,(m-69)/12);
 function buildBgm(){
  if(bgmGain||!ac)return;
@@ -5868,11 +5935,12 @@ function bgmSchedule(){
  if(bgmNext<ac.currentTime)bgmNext=ac.currentTime+.06;
  while(bgmNext<ac.currentTime+.32){
   const t=bgmNext,step=bgmStep%64,bar=(step/8)|0,pos=step%8;
-  const m=BGM_MELODY[step];
+  const m=(xmas?XMAS_MELODY:BGM_MELODY)[step];
   if(m){bgmNote(m,t,.55,.95,'sine');bgmNote(m+12,t,.13,.4,'triangle')}
-  if(pos===0){bgmNote(BGM_BASS[bar],t,.34,1.1,'triangle');for(const c of BGM_CHORD[bar])bgmNote(c,t,.07,1.4,'sine')}
-  if(pos===4)bgmNote(BGM_BASS[bar]+7,t,.2,.7,'triangle');
-  if(pos%2===1)bgmTick(t,.16);else if(pos===0||pos===4)bgmTick(t,.07);
+  if(pos===0){bgmNote((xmas?XMAS_BASS:BGM_BASS)[bar],t,.34,1.1,'triangle');for(const c of (xmas?XMAS_CHORD:BGM_CHORD)[bar])bgmNote(c,t,.07,1.4,'sine')}
+  if(pos===4)bgmNote((xmas?XMAS_BASS:BGM_BASS)[bar]+7,t,.2,.7,'triangle');
+  if(xmas){bgmTick(t,pos%2?.22:.13);if(m&&pos%2===0)bgmNote(m+24,t,.05,.45,'triangle')} // 雪橇铃
+  else if(pos%2===1)bgmTick(t,.16);else if(pos===0||pos===4)bgmTick(t,.07);
   bgmStep++;bgmNext+=BGM_STEP;
  }
 }
@@ -5896,14 +5964,15 @@ addEventListener('pointerdown',startBgm,{passive:true});
 addEventListener('keydown',startBgm);
 function collect(o){
  const isStudy=study.includes(o.kind);
- const gain=Math.round((o.kind==='goldfish'?100:isStudy?(o.kind==='book'?30:20):10)*diff()[5]*(doubleT>0?2:1));
+ const gain=Math.round((o.kind==='goldfish'?100:o.kind==='gift'?50:isStudy?(o.kind==='book'?30:20):10)*diff()[5]*(doubleT>0?2:1));
  points+=gain;o.used=true;
  if(isStudy){
   studyRun++;dailyBump('study',1);
   if(o.kind==='apple'&&diffId!=='chill'&&lives<maxLives){lives++;updateStats();powerToast('苹果补一颗心！')}
   else if(o.kind==='book'&&studyRun%5===0){points+=100;powerToast('学习元素集满 '+studyRun+' 件，奖励 100 分')}
   else if(!studyToastShown){studyToastShown=true;powerToast('课本铅笔苹果都能捡，集 5 件奖 100 分')}
- }else{fishRun++;saveCatch();dailyBump('fish',1);
+ }else if(o.kind==='gift'){powerToast('🎁 圣诞礼物 +'+gain)}
+ else{fishRun++;saveCatch();dailyBump('fish',1);
   if(o.kind==='goldfish')powerToast('彩蛋！隐藏的金色小鱼干 +'+gain)
  }
  streak++;
