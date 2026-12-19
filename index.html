@@ -259,6 +259,28 @@ body.night #hint i{background:#fff}
 #powerToast{position:fixed;left:50%;top:21%;translate:-50% 0;z-index:7;padding:10px 20px;font-size:clamp(17px,2.6vmin,24px);font-weight:900;pointer-events:none;white-space:nowrap}
 #modal #homeModal{width:90%;margin:12px auto 0;height:52px;font-size:20px;font-weight:900;gap:.4em}
 @media(max-width:650px) and (orientation:portrait){#controls{flex-wrap:wrap;justify-content:flex-end;max-width:calc(var(--hud)*5 + 24px)}#boardBtn{width:68px;height:68px}}
+#keyBadge{font-weight:900;gap:.28em}
+#keyBadge svg{height:1.25em;width:auto}
+#stampBadge{position:absolute;left:6px;top:6px;z-index:2;background:#c0392b;color:#fff7df;font-weight:900;font-size:12px;line-height:1;padding:5px 8px;border-radius:999px;border:2px solid #7c2418;letter-spacing:.04em}
+#stampSeal{position:fixed;right:6vw;top:26%;z-index:7;width:104px;height:104px;border:5px solid #c0392b;border-radius:50%;color:#c0392b;display:grid;place-items:center;text-align:center;font-weight:900;pointer-events:none;background:#fff7df33;box-shadow:inset 0 0 0 3px #c0392b66}
+#stampSeal b{font-size:34px;line-height:1.05;display:block}
+#stampSeal span{font-size:13px;letter-spacing:.3em;text-indent:.3em}
+#revive{position:fixed;inset:0;background:#1c122e73;display:grid;place-items:center;z-index:9}
+#revive .frame{width:min(340px,86vw)}
+#revive h2{font-size:34px;white-space:nowrap}
+#reviveRing{width:96px;height:96px;margin:2px auto 8px;display:block;transform:rotate(-90deg)}
+#reviveRing .bg{fill:none;stroke:#e9cfa5;stroke-width:10}
+#reviveRing .fg{fill:none;stroke:#ff8b21;stroke-width:10;stroke-linecap:round}
+#reviveNum{font-size:40px;font-weight:900;margin:-72px 0 34px;line-height:1}
+#reviveBtn{width:92%;height:60px;margin:4px auto 0;font-size:22px;font-weight:900}
+#reviveBtn[disabled]{filter:grayscale(1);opacity:.5}
+#reviveSkip{width:92%;height:48px;margin:10px auto 0;font-size:18px;font-weight:900}
+#reviveHint{color:#aa532a;font-size:15px;margin-top:8px;min-height:1.2em}
+#modal .frame{max-height:93dvh;overflow-y:auto}
+#cardBox{margin-top:14px}
+#cardImg{width:min(240px,68vw);height:auto;border:3px solid #814c2a;border-radius:10px;display:block;margin:8px auto}
+#cardBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#cardBtns button{height:46px;padding:0 16px;font-size:17px;font-weight:900}
 </style></head>
 <body>
 <canvas id="land" aria-label="小花猫跑校园游戏场景"></canvas>
@@ -267,6 +289,7 @@ body.night #hint i{background:#fff}
     <div class="slab" id="points" title="分数"><span data-icon="fish"></span><span id="score"></span></div>
     <div class="slab" id="meters" title="距离"><span data-icon="flag"></span><span id="distance"></span></div>
     <div class="slab" id="lives" title="爱心"><span data-icon="heart"></span><span data-icon="heart"></span><span data-icon="heart"></span></div>
+    <div class="slab" id="keyBadge" title="复活钥匙"></div>
   </div>
   <div class="row" id="controls">
     <button id="outfits" class="slab" aria-haspopup="dialog" aria-controls="closet" aria-expanded="false" aria-label="选择皮肤"></button>
@@ -290,11 +313,13 @@ body.night #hint i{background:#fff}
 <div id="routePanel" class="slab" hidden>
  <canvas id="routeMap" width="144" height="136" role="img" aria-label="校园环线小地图"></canvas>
  <div id="routeIcon"></div>
+ <div id="stampBadge">集章 0/10</div>
  <div id="lapReadout"><span id="lapText"></span><b id="lapPercent"></b></div>
 </div>
 <div id="landmark" class="slab" role="status" hidden>
  <span data-icon="mapPin"></span><span id="placeName"></span>
 </div>
+<div id="stampSeal" hidden><div><b id="sealChar">章</b><span>打卡</span></div></div>
 <div id="celebrate" role="status" hidden>
  <canvas id="confetti"></canvas>
  <div class="slab" id="lapRibbon"><span data-icon="star"></span><span id="lapMessage"></span><span data-icon="star"></span></div>
@@ -335,6 +360,7 @@ body.night #hint i{background:#fff}
     <div class="statline"><span data-icon="fish"></span>分数<b id="total"></b></div>
     <div class="statline"><span data-icon="flag"></span>距离<b id="length"></b></div>
     <div class="statline"><span data-icon="mapPin"></span>完成圈数<b id="lapResult"></b></div>
+    <div class="statline"><span data-icon="star"></span>地标集章<b id="stampResult"></b></div>
     <div id="best"></div>
     <div id="lbBox" style="margin-top:.6em;text-align:left;font-size:.82em">
 <div style="display:flex;gap:.4em"><input id="lbName" maxlength="12" placeholder="昵称上榜" style="flex:1;min-width:0;padding:.45em;border-radius:.5em;border:2px solid #814c2a;font:inherit"><button id="lbSubmit" type="button" class="slab" style="padding:.45em .8em">提交成绩</button></div>
@@ -343,8 +369,26 @@ body.night #hint i{background:#fff}
 <ol id="lbList" style="margin:.3em 0 0;padding-left:1.6em;max-height:9em;overflow:auto;line-height:1.5"></ol>
 </div>
 
+    <div id="cardBox" hidden>
+      <div style="font-weight:900">📸 战绩卡</div>
+      <img id="cardImg" alt="战绩卡预览">
+      <div id="cardBtns">
+        <button id="cardSave" type="button" class="slab">保存图片</button>
+        <button id="cardShare" type="button" class="slab">分享到微信群</button>
+      </div>
+    </div>
     <button id="again" class="slab action"></button>
     <button id="homeModal" class="slab"><span data-icon="home"></span>返回首页</button>
+  </div>
+</div>
+<div id="revive" hidden>
+  <div class="frame" role="dialog" aria-modal="true" aria-labelledby="reviveTitle">
+    <h2 id="reviveTitle">小花猫倒下了！</h2>
+    <svg id="reviveRing" viewBox="0 0 96 96"><circle class="bg" cx="48" cy="48" r="40"></circle><circle class="fg" id="reviveArc" cx="48" cy="48" r="40"></circle></svg>
+    <div id="reviveNum">5</div>
+    <button id="reviveBtn" class="slab action" type="button"></button>
+    <div id="reviveHint"></div>
+    <button id="reviveSkip" class="slab" type="button">不复活，看成绩</button>
   </div>
 </div>
 <script>
@@ -368,6 +412,7 @@ const icons={
  pause:Array(11).fill('OOOO...OOOO'),
  home:['......OO......','.....ORRO.....','....ORRRRO....','...ORRRRRRO...','..ORRRRRRRRO..','.OOOOOOOOOOOO.','..OHHHHHHHHO..','..OHHHOOOHHO..','..OHHHOOOHHO..','..OHHHOOOHHO..','..OOOOOOOOOO..'],
  board:['..............','..............','..OOOOOOOOOO..','.OGggggggggGO.','OGGGGGGGGGGGGO','.OOOOOOOOOOOO.','...OO......OO.','..OOOO....OOOO'],
+ key:['....OOOOOO....','..OOYYYYYYOO..','.OYHOOOOOOHYO.','.OYO......OYO.','.OYO......OYO.','.OYHOOOOOOHYO.','..OOYYYYYYOO..','.....OYYO.....','.....OYYO.....','.....OYYO.OO..','.....OYYYYOO..','.....OYYO.....','.....OYYO.OO..','.....OYYYYOO..'],
  magnet:['.OOO......OOO.','OHHHO....OHHHO','ORHRO....ORHRO','ORRRRO..ORRRRO','ORRRRO..ORRRRO','ORRRRO..ORRRRO','.ORRRROORRRRO.','..ORRRRRRRRO..','...OOOOOOOO...'],
  double:['....OOOOOO....','..OOYYYYYYOO..','..OYHHHHHHYO..','.OYHOOOOOOHYO.','.OYO......OYO.','.OYO..OO..OYO.','.OYO.OOOO.OYO.','.OYO..OO..OYO.','.OYO......OYO.','.OYHOOOOOOHYO.','..OYHHHHHHYO..','..OOYYYYYYOO..','....OOOOOO....'],
  shield:['..OOOOOOOOOO..','.OBBBBBBBBBBO.','OBBHHHHHHHHBBO','OBBHBBBBBBBHBO','OBHBBYYYYBBHBO','OBHBBYYYYBBHBO','OBHBBBBBBBBHBO','.OBBBBBBBBBBO.','.OBBBBBBBBBBO.','..OBBBBBBBBO..','...OBBBBBBO...','....OBBBBO....','.....OBBO.....','......OO......'],
@@ -2686,6 +2731,9 @@ function model(kind){
   add(0,.34,.2,.72,.62,.06,0xffdf4d);add(-.3,.16,0,.34,.4,.3,0x2563eb);add(.3,.16,0,.34,.4,.3,0x2563eb)
  }else if(kind==='shoes'){
   for(let s of [-1,1]){add(s*.34,.34,-.18,.5,.62,.95,0xe5322d);add(s*.34,.16,.34,.52,.3,.62,0xff5250);add(s*.34,.05,0,.56,.12,1.5,0xfff7df)}
+ }else if(kind==='key'){
+  add(-.34,.92,0,.62,.62,.24,0xffc21c);add(-.34,.92,.14,.3,.3,.06,0xfff3b0);
+  box(.22,.85,.24,0xffc21c,.02);add(.16,.34,0,.34,.2,.24,0xff8b21);add(.16,.08,0,.34,.2,.24,0xff8b21)
  }else{
   for(let s of [-1,1])add(s*.86,.066,s*.14,.68,.063,1.23,0x2463aa);
   box(1.58,.065,2.08,0x186eb7,.036);box(1.43,.066,1.86,0x3fbfe9,.056);box(2.21,.065,1.21,0x4cbef1,.061);
@@ -2952,7 +3000,7 @@ const shade=blob(2.84,3.75,.73,0x572f29);
 scene.add(cat.root,shade);
 const pawLight=new THREE.PointLight(0xffdbad,0,8,1.7);scene.add(pawLight);
 const models={},pools={},obstacles=['barrier','crate','puddle'];
-const powers=['board','magnet','double','shield','shoes'];
+const powers=['board','magnet','double','shield','shoes','key'];
 const kinds=['fish',...obstacles,...powers],propMatrix=new THREE.Matrix4();
 for(const k of kinds){models[k]=model(k);pools[k]=[]}
 const propShadows=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial({
@@ -3018,7 +3066,8 @@ function drawMap(d){
 let laps=0,placeIndex=0,placeStart=-10,partyStart=-10;
 function announce(index){
  placeIndex=index;placeStart=gameClock;
- $('placeName').textContent=stations[index][1];$('landmark').hidden=false
+ $('placeName').textContent=stations[index][1];$('landmark').hidden=false;
+ stampStation(index)
 }
 function newRoute(){
  laps=0;lapStamp=-1;placeIndex=0;partyStart=-10;
@@ -3030,7 +3079,7 @@ function updateRoute(){
  if(meter===lapStamp)return;
  lapStamp=meter;const d=meter%LAP;
  if(floor(meter/LAP)>laps){
-  laps=floor(meter/LAP);announce(0);partyStart=gameClock;
+  laps=floor(meter/LAP);stamps.clear();stampFull=false;updateStampBadge();announce(0);partyStart=gameClock;
   $('lapMessage').textContent='南校门 · 第 '+laps+' 圈完成！';$('celebrate').hidden=false;
   [523,659,784,1046,784,1046,1319].forEach((f,i)=>tone(f,f*1.02,.31,.063,i*.113,'triangle'))
  }
@@ -3126,18 +3175,36 @@ function makeRoadItems(){
   if(rowIndex===6)take('magnet',fishLane,nextRow+8);
   else if(rowIndex===9)take('board',fishLane,nextRow+8);
   else if(rowIndex>9&&rowIndex%9===4)take(powers[1+((rowIndex/9|0)%4)],fishLane,nextRow+8);
+  else if(rowIndex>12&&rowIndex%23===11)take('key',fishLane,nextRow+8);
   else if(rowIndex>9&&rowIndex%15===7)take('board',fishLane,nextRow+8);
   nextRow+=gap;rowIndex++;
  }
 }
 let travel=0,lane=0,x=0,height=0,vy=0,points=0,lives=3,speed=0,invincible=0,slow=0,elapsed=0,stride=0;
 let boards=3,boardOn=false,magnetT=0,doubleT=0,shieldOn=false,shoesT=0;
+let fishRun=0;const stamps=new Set();let stampFull=false;
+let keys=(()=>{const v=readSave('calico-campus-keys');if(v===null){writeSave('calico-campus-keys',1);return 1}const n=Number(v);return Number.isSafeInteger(n)&&n>=0?n:0})();
+function saveKeys(){writeSave('calico-campus-keys',keys);updateKeyBadge()}
+function updateKeyBadge(){$('keyBadge').innerHTML=ico('key')+'×'+keys}
+function updateStampBadge(){$('stampBadge').textContent='集章 '+stamps.size+'/'+stations.length}
+function stampStation(index){
+ if(mode!=='play'||stamps.has(index))return;
+ stamps.add(index);updateStampBadge();
+ const name=stations[index][1],seal=$('stampSeal');
+ $('sealChar').textContent=name[0];seal.hidden=false;
+ seal.animate([{transform:'scale(2.1) rotate(-24deg)',opacity:0},{transform:'scale(1) rotate(-12deg)',opacity:1,offset:.35},{transform:'scale(1) rotate(-12deg)',opacity:1,offset:.75},{transform:'scale(.96) rotate(-12deg)',opacity:0}],{duration:1500,easing:'ease-out'}).onfinish=()=>seal.hidden=true;
+ shake=max(shake,.14);tone(392,392,.14,.06,0,'triangle');tone(587,587,.18,.05,.09,'triangle');
+ if(stamps.size>=stations.length&&!stampFull){
+  stampFull=true;keys++;saveKeys();points+=500;digits('score',points);
+  powerToast('十章集齐！奖励钥匙 +1 · 500 分');[659,784,988,1319].forEach((f,i)=>tone(f,f,.24,.06,i*.1,'triangle'))
+ }else powerToast(name+' 打卡！集章 '+stamps.size+'/'+stations.length)
+}
 let mode='title',intro=0,shake=0,jumpBuffer=0,best=0,shown=-1,gameClock=0;
 try{best=Number(localStorage.getItem('calico-campus-high'))||0}catch{}
 function reset(){
  while(stuff.length)recycle(stuff.length-1);
  travel=lane=x=height=vy=points=speed=invincible=slow=elapsed=stride=intro=shake=jumpBuffer=gameClock=0;
- lives=3;shown=-1;boards=3;boardOn=false;magnetT=doubleT=shoesT=0;shieldOn=false;newRoute();nextRow=29;rowIndex=0;
+ lives=3;shown=-1;boards=3;boardOn=false;magnetT=doubleT=shoesT=0;shieldOn=false;fishRun=0;stamps.clear();stampFull=false;updateStampBadge();updateKeyBadge();newRoute();nextRow=29;rowIndex=0;
  for(let i=0;i<4;i++)take('fish',0,7+i*3.38);
  take('fish',-1,22.45);makeRoadItems();updateStats();
  for(let p of particles)p.life=0;
@@ -3190,6 +3257,7 @@ function collectPower(o){
  else if(o.kind==='double'){doubleT=10;powerToast('双倍分！一条鱼干 20 分')}
  else if(o.kind==='shield'){shieldOn=true;powerToast('护盾！挡一次撞击')}
  else if(o.kind==='shoes'){shoesT=10;powerToast('弹跳鞋！跳得更高')}
+ else if(o.kind==='key'){keys++;saveKeys();powerToast('复活钥匙 +1（共 '+keys+' 把）')}
  tone(659,988,.18,.055,0,'triangle');tone(988,1319,.2,.045,.07,'triangle');
  updatePowerHud()
 }
@@ -3219,7 +3287,7 @@ function begin(){
   $('landmark').hidden=gameClock-placeStart>=2.36;$('celebrate').hidden=gameClock-partyStart>2.9;
   mode='play';$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();tap();return
  }
- reset();mode='play';still.hidden=true;renderer.shadowMap.enabled=!software;solid.needsUpdate=true;if(software){scale=.89;resize()}$('splash').hidden=$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();
+ reset();mode='play';stampStation(0);still.hidden=true;renderer.shadowMap.enabled=!software;solid.needsUpdate=true;if(software){scale=.89;resize()}$('splash').hidden=$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();
  $('hurt').getAnimations().forEach(a=>a.cancel());$('point').getAnimations().forEach(a=>a.cancel());
  initAudio();[523,659,784,1047].forEach((n,i)=>tone(n,n,.18,.055,i*.066,'triangle'));
 }
@@ -3229,17 +3297,126 @@ function overlay(over){
   if(points>best){best=points;try{localStorage.setItem('calico-campus-high',String(best))}catch{}}
   ;[523,440,392,262].forEach((n,i)=>tone(n,n*.98,.3,.065,i*.136,'triangle'))
  }
- $('pause').hidden=true;$('homeBtn').hidden=true;$('boardBtn').hidden=true;$('modal').hidden=false;
- $('lapResult').textContent=laps+' 圈';$('landmark').hidden=true;$('celebrate').hidden=true;
+ $('pause').hidden=true;$('homeBtn').hidden=true;$('boardBtn').hidden=true;$('modal').hidden=false;$('revive').hidden=true;
+ $('lapResult').textContent=laps+' 圈';$('stampResult').textContent=stamps.size+' / '+stations.length+' 章';
+ $('cardBox').hidden=!over;if(over)drawCard();
+ $('landmark').hidden=true;$('celebrate').hidden=true;
  $('result').textContent=over?'本次成绩':'暂停游戏';
  $('total').textContent=points;$('length').textContent=floor(travel)+' m';
  $('best').textContent='最高分  '+max(best,points);
  $('again').innerHTML=ico('play')+(over?'再跑一次':'继续游戏')
 }
+let reviveTimer=0,reviveEnd=0;
+function stopRevive(){if(reviveTimer){clearInterval(reviveTimer);reviveTimer=0}}
+function showRevive(){
+ mode='revive';gesture=null;
+ $('pause').hidden=true;$('homeBtn').hidden=true;$('boardBtn').hidden=true;
+ $('landmark').hidden=true;$('celebrate').hidden=true;
+ const btn=$('reviveBtn');
+ btn.innerHTML=ico('key')+'用钥匙复活 ×'+keys;
+ btn.disabled=keys<=0;
+ $('reviveHint').textContent=keys>0?'复活后原地继续，分数距离不清零':'没有钥匙了，赛道上和集齐十章都能拿到';
+ $('revive').hidden=false;
+ const arc=$('reviveArc'),C=2*Math.PI*40;arc.style.strokeDasharray=C;
+ reviveEnd=performance.now()+5000;
+ const tick=()=>{
+  const left=reviveEnd-performance.now();
+  if(left<=0){stopRevive();$('revive').hidden=true;overlay(true);return}
+  $('reviveNum').textContent=Math.ceil(left/1000);
+  arc.style.strokeDashoffset=C*(1-left/5000)
+ };
+ tick();stopRevive();reviveTimer=setInterval(tick,50);
+ [440,349,262].forEach((n,i)=>tone(n,n*.98,.26,.06,i*.15,'triangle'))
+}
+function reviveUse(){
+ if(mode!=='revive'||keys<=0)return;
+ stopRevive();keys--;saveKeys();
+ lives=1;invincible=2;slow=0;speed=max(speed,7);height=vy=0;shake=0;
+ for(const o of stuff)if(obstacles.includes(o.kind)&&o.d>travel-2&&o.d<travel+18)o.used=true;
+ $('revive').hidden=true;mode='play';
+ $('pause').hidden=false;$('homeBtn').hidden=false;$('boardBtn').hidden=false;
+ updateStats();updatePowerHud();powerToast('复活！继续跑');
+ [523,659,784,1047].forEach((n,i)=>tone(n,n,.2,.06,i*.07,'triangle'));burst(x,1,travel,1,22)
+}
+$('reviveBtn').onclick=reviveUse;
+$('reviveSkip').onclick=()=>{if(mode!=='revive')return;stopRevive();$('revive').hidden=true;overlay(true)};
+let cardCanvas=null;
+function drawCard(){
+ const c=document.createElement('canvas');c.width=1080;c.height=1350;
+ const g=c.getContext('2d');
+ const sky=g.createLinearGradient(0,0,0,1350);
+ sky.addColorStop(0,'#7fd4f7');sky.addColorStop(.55,'#bdeaff');sky.addColorStop(1,'#fff3cf');
+ g.fillStyle=sky;g.fillRect(0,0,1080,1350);
+ g.fillStyle='#ffdf4d';g.beginPath();g.arc(880,190,95,0,7);g.fill();
+ g.fillStyle='#fff8';[[180,170,150],[420,120,110],[700,260,90]].forEach(([x,y,r])=>{g.beginPath();g.ellipse(x,y,r,r*.42,0,0,7);g.fill()});
+ // 校园剪影
+ g.fillStyle='#8fb8d8';g.fillRect(60,560,220,300);g.fillRect(800,520,220,340);
+ g.fillStyle='#6f9fc4';g.fillRect(330,470,420,390);
+ g.fillStyle='#c96247';g.beginPath();g.moveTo(300,470);g.lineTo(540,360);g.lineTo(780,470);g.closePath();g.fill();
+ g.fillStyle='#fff6cf';for(let r=0;r<4;r++)for(let i=0;i<5;i++)g.fillRect(370+i*74,520+r*78,42,48);
+ g.fillStyle='#69b457';g.fillRect(0,860,1080,490);
+ g.fillStyle='#f6ce94';g.beginPath();g.moveTo(430,1350);g.lineTo(520,860);g.lineTo(560,860);g.lineTo(650,1350);g.closePath();g.fill();
+ // 小花猫（程序化）
+ const cx=540,cy=725;
+ g.strokeStyle='#9d603f';g.lineWidth=34;g.lineCap='round';
+ g.beginPath();g.moveTo(cx+150,cy+90);g.quadraticCurveTo(cx+300,cy+40,cx+270,cy-110);g.stroke();
+ g.fillStyle='#fff7eb';g.beginPath();g.ellipse(cx,cy+70,175,140,0,0,7);g.fill();
+ g.fillStyle='#ff9132';g.beginPath();g.ellipse(cx-95,cy+30,80,66,-.5,0,7);g.fill();
+ g.fillStyle='#9d603f';g.beginPath();g.ellipse(cx+105,cy+110,72,58,.4,0,7);g.fill();
+ g.fillStyle='#fff7eb';g.beginPath();g.arc(cx,cy-95,128,0,7);g.fill();
+ g.beginPath();g.moveTo(cx-105,cy-170);g.lineTo(cx-78,cy-268);g.lineTo(cx-18,cy-198);g.closePath();g.fill();
+ g.beginPath();g.moveTo(cx+105,cy-170);g.lineTo(cx+78,cy-268);g.lineTo(cx+18,cy-198);g.closePath();g.fill();
+ g.fillStyle='#ff9132';g.beginPath();g.ellipse(cx+62,cy-168,62,50,.5,0,7);g.fill();
+ g.fillStyle='#33171d';g.beginPath();g.arc(cx-46,cy-100,13,0,7);g.arc(cx+46,cy-100,13,0,7);g.fill();
+ g.fillStyle='#ef877a';g.beginPath();g.moveTo(cx-14,cy-66);g.lineTo(cx+14,cy-66);g.lineTo(cx,cy-48);g.closePath();g.fill();
+ g.strokeStyle='#33171d';g.lineWidth=7;g.beginPath();g.arc(cx,cy-44,30,.25,Math.PI-.25);g.stroke();
+ // 标题与成绩
+ g.textAlign='center';g.fillStyle='#542f26';
+ g.font='900 96px "PingFang SC","Microsoft YaHei",sans-serif';
+ g.fillText('小花猫跑校园',540,150);
+ g.font='700 40px "PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle='#8a5a33';
+ g.fillText('青岛幼儿师范高等专科学校 · 胶州校区',540,212);
+ const rows=[['分数',points],['距离',floor(travel)+' 米'],['完成圈数',laps+' 圈'],['小鱼干',fishRun+' 条'],['地标集章',stamps.size+' / '+stations.length+' 章']];
+ g.fillStyle='#fff6cf';g.strokeStyle='#814c2a';g.lineWidth=6;
+ const bx=140,bw=800,by=925,bh=rows.length*54+32;
+ g.beginPath();g.roundRect(bx,by,bw,bh,26);g.fill();g.stroke();
+ g.font='900 42px "PingFang SC","Microsoft YaHei",sans-serif';
+ rows.forEach(([k,v],i)=>{
+  const y=by+58+i*54;
+  g.fillStyle='#8a5a33';g.textAlign='left';g.fillText(k,bx+56,y);
+  g.fillStyle='#542f26';g.textAlign='right';g.fillText(String(v),bx+bw-56,y)
+ });
+ g.textAlign='center';g.fillStyle='#542f26';
+ g.font='900 38px "Courier New",monospace';
+ g.fillText('g13186575348-a11y.github.io/qingyoupaoku',540,by+bh+52);
+ const d=new Date();
+ g.font='700 32px "PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle='#8a5a33';
+ g.fillText(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' · 打开链接即玩，不用下载',540,by+bh+100);
+ cardCanvas=c;
+ $('cardImg').src=c.toDataURL('image/png');
+ return c
+}
+function cardBlob(){return new Promise(r=>{if(!cardCanvas)drawCard();cardCanvas.toBlob(r,'image/png')})}
+$('cardSave').onclick=async()=>{
+ const b=await cardBlob();if(!b)return;
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);
+ a.download='小花猫跑校园-战绩卡.png';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);tap()
+};
+$('cardShare').onclick=async()=>{
+ const b=await cardBlob();if(!b)return;
+ const f=new File([b],'小花猫跑校园-战绩卡.png',{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){
+  try{await navigator.share({files:[f],title:'小花猫跑校园战绩',text:'我在小花猫跑校园跑了 '+floor(travel)+' 米！https://g13186575348-a11y.github.io/qingyoupaoku/'});return}catch(e){if(e&&e.name==='AbortError')return}
+ }
+ $('cardSave').click()
+};
+updateKeyBadge();updateStampBadge();
 $('start').onclick=$('again').onclick=begin;
 $('pause').onclick=()=>{if(mode==='play')overlay(false)};
 function goHome(){
  if(mode==='title')return;
+ stopRevive();$('revive').hidden=true;
  reset();mode='title';gesture=null;
  $('modal').hidden=true;$('pause').hidden=true;$('homeBtn').hidden=true;$('boardBtn').hidden=true;
  $('landmark').hidden=true;$('celebrate').hidden=true;$('routePanel').hidden=true;$('powerToast').hidden=true;
@@ -3261,6 +3438,10 @@ addEventListener('keydown',e=>{
  if(['Space','ArrowLeft','ArrowRight','ArrowUp','KeyA','KeyD','Escape','KeyP','Enter'].includes(k))e.preventDefault();
  if(e.repeat)return;
  if(k==='Enter'&&document.activeElement.tagName==='BUTTON'&&document.activeElement.getClientRects().length){document.activeElement.click();return}
+ if(mode==='revive'){
+  if(k==='Space'||k==='Enter')reviveUse();
+  return
+ }
  if(mode!=='play'){
   if(k==='Space'||k==='Enter'||(mode==='pause'&&(k==='KeyP'||k==='Escape')))begin();
   return
@@ -3348,7 +3529,7 @@ const boardMesh=new THREE.Group(),shieldMesh=new THREE.Mesh(
  boardMesh.visible=shieldMesh.visible=false;scene.add(boardMesh,shieldMesh)
 }
 function collect(o){
- const gain=doubleT>0?20:10;points+=gain;digits('score',points);o.used=true;saveCatch();
+ const gain=doubleT>0?20:10;points+=gain;fishRun++;digits('score',points);o.used=true;saveCatch();
  tone(988,1174,.12,.05);tone(1480,1568,.174,.035,.057);
  burst(o.x,1+o.alt,o.d,1,12);
  const p=$('point');p.textContent='+'+gain;p.style.left=(49+o.lane*min(25,14/camera.aspect))+'%';p.style.top=height>1?'32%':'48%';
@@ -3366,7 +3547,7 @@ function hit(o){
  lives--;o.used=true;invincible=1.6;slow=1.37;shake=.32;speed*=.36;
  updateStats();burst(x,.68,o.d,2,25);tone(167,49,.28,.09,0,'triangle');
  $('hurt').animate([{opacity:1},{opacity:0}],{duration:510});
- if(lives===0)overlay(true)
+ if(lives===0)showRevive()
 }
 let dustTime=0;
 function simulate(dt){
