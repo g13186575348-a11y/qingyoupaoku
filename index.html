@@ -2127,6 +2127,26 @@ function schoolProps(){
  person(6.4,662,0xfff3b0,0x5a7ab8,'stand');
  person(6.4,664.6,0x58b368,0x33303e,'stand');
  person(-6.4,884,0xe83a30,0x24425e,'stand');
+ // 小情侣：牵手站着，头顶冒爱心，女生长发裙子
+ function couple(x,d,boyShirt,girlShirt){
+  person(x,d,boyShirt,0x33303e,'stand');
+  const gx=x+.88;
+  person(gx,d,girlShirt,0xf2c49b,'stand');
+  b(gx,1.52,d+.26,.52,.92,.15,0x3a2a20);       // 长发
+  b(gx,.74,d,.74,.52,.52,girlShirt);           // 裙子
+  b(x+.58,1.02,d,.52,.16,.18,boyShirt);        // 男生伸手
+  b(gx-.58,1.02,d,.52,.16,.18,girlShirt);      // 女生伸手
+  b(x+.44,1.02,d,.2,.18,.2,0xf2c49b);          // 牵着的手
+  const hx=x+.44;
+  b(hx-.17,2.62,d,.3,.3,.13,0xff4d6d);b(hx+.17,2.62,d,.3,.3,.13,0xff4d6d);
+  b(hx,2.34,d,.34,.3,.13,0xff4d6d);b(hx,2.12,d,.16,.18,.13,0xff4d6d);
+ }
+ couple(-6.9,448,0x2f66b8,0xff9db0);   // 湖边凉亭旁
+ couple(6.3,122,0x33303e,0xffd94d);    // 图书馆前
+ couple(-6.8,182,0x58b368,0xffffff);   // 樱花树下
+ couple(-7.3,392,0xe8641e,0x7fd0ff);   // 操场边散步
+ couple(6.4,702,0x7a4fd0,0xff9db0);    // 公寓门口
+ couple(6.2,1118,0x2aa8a0,0xff6b81);   // 喷泉广场
  // 近景：路缘小元素，贴着跑道边一闪而过
  function miniStack(x,d){
   b(x,.22,d,1.15,.44,.9,0xc93a2e);b(x,.62,d,1.02,.38,.8,0x2f66b8);
