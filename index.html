@@ -316,13 +316,6 @@ body.night #hint i{background:#fff}
 /* 学院选择横滑条：像素方块按钮 + 吸附 */
 #collegePick{position:absolute;top:42.5%;left:50%;transform:translateX(-50%);display:flex;gap:7px;width:min(97vw,640px);overflow-x:auto;overflow-y:hidden;padding:6px 4px 10px;pointer-events:auto;z-index:3;scroll-snap-type:x proximity;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 #collegePick::-webkit-scrollbar{display:none}
-#mapPick{position:absolute;top:49.5%;left:50%;transform:translateX(-50%);display:flex;gap:7px;width:min(97vw,640px);pointer-events:auto;z-index:3}
-#mapPick[hidden]{display:none}
-.mapBtn{flex:1;height:48px;font-weight:900;font-family:inherit;font-size:15px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 2px;white-space:nowrap}
-.mapBtn small{font-size:10px;opacity:.72;font-weight:700}
-.mapBtn[aria-pressed=true]:after{background:linear-gradient(#fff5a1,#ffdc43 55%,#ffa31f);box-shadow:inset 0 0 0 3px #ff9b17,inset 0 calc(-1.45*var(--p)) #e07f13}
-@media(max-aspect-ratio:1/1){#mapPick{top:51%}.mapBtn{height:44px;font-size:13px}}
-#menuMap button{flex:1 1 40%;font-size:14px;padding:0 4px;white-space:nowrap}
 #collegePick[hidden]{display:none}
 .collegeBtn{flex:0 0 auto;scroll-snap-align:center;height:48px;padding:0 13px;font-weight:900;font-family:inherit;font-size:16px;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:.35em;white-space:nowrap}
 .collegeBtn[aria-pressed=true]:after{background:linear-gradient(#fff5a1,#ffdc43 55%,#ffa31f);box-shadow:inset 0 0 0 3px #ff9b17,inset 0 calc(-1.45*var(--p)) #e07f13}
@@ -362,7 +355,6 @@ body.night #hint i{background:#fff}
   <div id="routeLine" class="slab">南校门出发 · 沿校内环路绕一圈 1200 米</div>
   <button id="start" class="slab action" hidden><span data-icon="play"></span>开始游戏</button>
   <div id="collegePick" hidden role="group" aria-label="选择学院专门版"></div>
-  <div id="mapPick" hidden role="group" aria-label="选择地图"></div>
   <div id="petPick" hidden role="group" aria-label="选择角色"></div>
   <div id="diffPick" hidden role="group" aria-label="选择难度"></div>
   <div id="hint" hidden>
@@ -455,8 +447,6 @@ body.night #hint i{background:#fff}
     <div class="menuRow" id="menuDiff"></div>
     <div class="menuLabel">角色</div>
     <div class="menuRow" id="menuPet"></div>
-    <div class="menuLabel">地图（换图重新开始）</div>
-    <div class="menuRow" id="menuMap" style="flex-wrap:wrap"></div>
     <div class="menuLabel">学院专门版</div>
     <div class="menuRow" id="menuCollege" style="flex-wrap:wrap"></div>
     <div class="menuLabel">设置</div>
@@ -732,26 +722,9 @@ const BRANCHES=[
   pts:[[-15,0],[25,0],[20,-24],[10,-56],[4,-115],[5,-178],[2,-242],[0,-288],[-24,-311],[-60,-311]]},
  {id:'west',name:'西侧活动中心线',fork:880,merge:1100,speedMul:.95,skip:[],
   tip:'前面路口：靠左道走西侧活动中心线（远路，吃食道具更丰）',
-  pts:[[-176.6,-120],[-176.6,-158.6],[-196,-140],[-222,-108],[-240,-62],[-232,-20],[-205,0],[-160,2],[-94,0],[-40,0]]},
- {id:'stadium',name:'田径场内圈',fork:0,merge:400,speedMul:1,skip:[],mapOnly:true,tip:'',
-  pts:[[78,-102],[112,-102],[138,-118],[146,-156],[138,-194],[112,-210],[86,-194],[78,-156],[86,-118],[112,-102],[138,-118]]}
+  pts:[[-176.6,-120],[-176.6,-158.6],[-196,-140],[-222,-108],[-240,-62],[-232,-20],[-205,0],[-160,2],[-94,0],[-40,0]]}
 ];
 let branch=null,branchMergeT=0;const forkPrompted=new Set();
-// ===== 换地图：玩家自己选地图跑。非环路图是 travel 段复用，程末回卷，
-// 累计距离 totalDist 单独记，排行榜/距离口径不变。=====
-const MAPS=[
- {id:'ring',name:'校内环路',icon:'🔁',start:0,end:1200,unit:'圈',branch:null,place:0,
-  stamps:[0,1,2,3,4,5,6,7,8,9,10],line:'南校门出发 · 沿校内环路绕一圈 1200 米'},
- {id:'axis',name:'中央轴线',icon:'🏛️',start:0,end:590,unit:'程',branch:'axis',place:0,
-  stamps:[0,1,2,4],line:'南校门 → 图书馆 → 湖边 → 北校门 · 一程 590 米'},
- {id:'west',name:'西侧活动线',icon:'🎭',start:855,end:1200,unit:'程',branch:'west',place:6,
-  stamps:[7,8,9,10],line:'跨路连廊 → 活动中心 → 体育馆 → 喷泉广场 · 一程 345 米'},
- {id:'stadium',name:'田径场内圈',icon:'🏟️',start:0,end:400,unit:'圈',branch:'stadium',place:3,
-  stamps:[3],line:'绕田径场跑道一圈 · 一圈 400 米'}];
-let mapId=(()=>{try{const v=localStorage.getItem('calico-campus-map');
- return MAPS.some(m=>m.id===v)?v:'ring'}catch{return 'ring'}})();
-const curMap=()=>MAPS.find(m=>m.id===mapId)||MAPS[0];
-let totalDist=0;
 for(const b of BRANCHES){
  // Catmull-Rom 采样 + 弧长表，首尾为引导点，fork/merge 为第 1/倒数第 2 个控制点
  const P=b.pts,samples=[];
@@ -794,7 +767,6 @@ function travelPoint(td,x=0){
  const d=wrap(td);
  if(branch&&d>=branch.fork&&d<=branch.merge){
   const bp=branchPoint(branch,(d-branch.fork)/(branch.merge-branch.fork)*branch.len,x);
-  if(branch.mapOnly)return bp;
   const blend=min(smooth(clamp((d-branch.fork)/20)),smooth(clamp((branch.merge-d)/20)));
   if(blend>=1)return bp;
   const mp=routePoint(td,x);
@@ -866,7 +838,6 @@ function buildBranches(){
    }
   }
   // 路口指示牌：fork 前主线边 + 支线入口牌
-  if(b.mapOnly)continue;
   const fp=routePoint(b.fork-14,-6.4);
   bb(fp.x,1.5,fp.z,.18,3,.18,0x3c4652,-fp.a);
   bsign(b.id==='axis'?'← 中央轴线 · 近路':'← 西侧活动中心线',fp.x,3.6,fp.z,7.6,1.5,-fp.a,'#fff1ce','#1f6f4a');
@@ -4584,7 +4555,7 @@ function spawnBranchItems(b,forkT,mergeT){
     d-5+j*(10/max(1,n-1))+(Math.random()-.5)*1.4,
     isStudy?[0,.85,1.65][(row/3|0)%3]:[0,.85,0,1.65,0,.85][j%6]);tag();
   }
-  if((b.id==='west'||mapId!=='ring')&&row%4===2){take(powers[1+(row%4)],foodLane,d+8);tag()}
+  if(b.id==='west'&&row%4===2){take(powers[1+(row%4)],foodLane,d+8);tag()}
  }
 }
 // 地图轮廓与赛道共用采样点，按中心线累计路程显示当圈百分比。
@@ -4600,11 +4571,11 @@ function trace(q,until,w,c){
  for(let j=0;j<until;j+=4)q.lineTo(...onMap(j));
  q.lineTo(...onMap(until));q.stroke()
 }
-let mapWeather='',mapSkin='',lapStamp=-1,mapDrawn='';
+let mapWeather='',mapSkin='',lapStamp=-1;
 function drawMap(d){
  const weatherKey=season*2+Number(night);
- if(mapWeather!==weatherKey||mapDrawn!==mapId){
-  mapWeather=weatherKey;mapDrawn=mapId;
+ if(mapWeather!==weatherKey){
+  mapWeather=weatherKey;
   const q=baseMap.getContext('2d');q.clearRect(0,0,144,136);
   const tile=(x,y,w,h,c)=>{q.fillStyle=c;q.fillRect(Math.round(x),Math.round(y),w,h)};
   // 小地图按真实布局（北朝上）：田径场在东、图书馆居中偏南、公寓在北、
@@ -4642,9 +4613,8 @@ function drawMap(d){
    tile(x-1,y+1,2,5,'#bc8052');tile(x-4,y-2,8,5,shade);tile(x-3,y-5,6,6,green);
    tile(x-1,y-6,3,3,season===0?'#ffacc2':green)
   }
-  if(mapId==='ring'||mapId==='west'){trace(q,LAP,11,'#68412b');trace(q,LAP,7,'#f6ce94')}
+  trace(q,LAP,11,'#68412b');trace(q,LAP,7,'#f6ce94');
   for(const b of BRANCHES){
-   if(mapId!=='ring'&&b.id!==curMap().branch)continue;
    for(const [w,c] of [[7,'#68412b'],[4,'#f6ce94'],[1.6,'#ffebbf']]){
     q.strokeStyle=c;q.lineWidth=w;q.lineJoin=q.lineCap='round';q.beginPath();
     for(let s0=0;s0<=b.len;s0+=6){const pt=branchPoint(b,s0);
@@ -4655,19 +4625,11 @@ function drawMap(d){
   // 南/北校门标记（中轴两端，金色门柱）
   for(let fy of [.995,.005]){const [x,y]=rel(.58,fy);
    tile(x-6,y-2,3,5,'#e49b1b');tile(x+3,y-2,3,5,'#e49b1b');tile(x-6,y-3,12,2,'#b1422a')}
-  if(mapId==='ring'||mapId==='west')trace(q,LAP,2,'#ffebbf')
+  trace(q,LAP,2,'#ffebbf')
  }
  pen.clearRect(0,0,144,136);pen.drawImage(baseMap,0,0);
- if(mapId==='ring'){if(d>0){trace(pen,d,7,'#ff842a');trace(pen,d,3,'#ffdc31')}}
- else{
-  const b=BRANCHES.find(v=>v.id===curMap().branch);
-  const seg=clamp((travel-curMap().start)/(curMap().end-curMap().start));
-  pen.strokeStyle='#ff842a';pen.lineWidth=5;pen.lineJoin=pen.lineCap='round';pen.beginPath();
-  for(let s0=0;s0<=b.len*seg;s0+=6){const pt=branchPoint(b,s0);
-   pen.lineTo(19+106*(pt.x-minX)/(maxX-minX),18+100*(pt.z-minZ)/(maxZ-minZ))}
-  pen.stroke();
- }
- for(const si of curMap().stamps){const [p]=stations[si];
+ if(d>0){trace(pen,d,7,'#ff842a');trace(pen,d,3,'#ffdc31')}
+ for(const [p] of stations){
   const [cx,cy]=onMap(p);
   pen.fillStyle='#623421';pen.fillRect(Math.round(cx)-3,Math.round(cy)-3,7,7);
   pen.fillStyle=p<=d?'#ffdb26':'#fffdf4';pen.fillRect(Math.round(cx)-1,Math.round(cy)-1,3,3)
@@ -4676,10 +4638,9 @@ function drawMap(d){
  const ax=19+106*(pp.x-minX)/(maxX-minX),ay=18+100*(pp.z-minZ)/(maxZ-minZ),marker=$('routeIcon');
  marker.style.left=ax/144*100+'%';marker.style.top=ay/136*100+'%';
  if(mapSkin!==skinId){marker.innerHTML=catIcon(skinId);mapSkin=skinId}
- const m=curMap(),segLen=m.end-m.start;
- const pct=floor(clamp((travel-m.start)/segLen)*100);
- $('lapText').textContent='第 '+(laps+1)+' '+m.unit;$('lapPercent').textContent=pct+'%';
- mapCanvas.setAttribute('aria-label',m.name+'，第 '+(laps+1)+' '+m.unit+'，本'+m.unit+'已跑 '+floor(travel-m.start)+' / '+segLen+' 米，'+pct+'%')
+ const pct=floor(d*100/LAP);
+ $('lapText').textContent='第 '+(laps+1)+' 圈';$('lapPercent').textContent=pct+'%';
+ mapCanvas.setAttribute('aria-label','校园环线，第 '+(laps+1)+' 圈，已跑 '+d+' / '+LAP+' 米，'+pct+'%')
 }
 let laps=0,placeIndex=0,placeStart=-10,partyStart=-10;
 function announce(index){
@@ -4688,15 +4649,15 @@ function announce(index){
  stampStation(index)
 }
 function newRoute(){
- laps=0;lapStamp=-1;placeIndex=curMap().place;partyStart=-10;
+ laps=0;lapStamp=-1;placeIndex=0;partyStart=-10;
  $('routePanel').hidden=false;$('celebrate').hidden=true;
- announce(placeIndex);updateRoute()
+ announce(0);updateRoute()
 }
 function updateRoute(){
  const meter=floor(travel);
  if(meter===lapStamp)return;
  lapStamp=meter;const d=meter%LAP;
- if(mapId==='ring'&&floor(meter/LAP)>laps){
+ if(floor(meter/LAP)>laps){
   laps=floor(meter/LAP);stamps.clear();stampFull=false;updateStampBadge();announce(0);partyStart=gameClock;
   $('lapMessage').textContent='南校门 · 第 '+laps+' 圈完成！';$('celebrate').hidden=false;
   [523,659,784,1046,784,1046,1319].forEach((f,i)=>tone(f,f*1.02,.31,.063,i*.113,'triangle'))
@@ -4711,7 +4672,7 @@ const festival=$('confetti'),brush=festival.getContext('2d');
 const paperColors=['#ff4767','#ff982e','#ffdf31','#9ee85e','#43cced','#fff7cd','#d893ff'];
 function showRoute(){
  if(mode!=='play')return;
- if(mapSkin!==skinId||mapWeather!==season*2+Number(night)||mapDrawn!==mapId)drawMap(floor(travel)%LAP);
+ if(mapSkin!==skinId||mapWeather!==season*2+Number(night))drawMap(floor(travel)%LAP);
  const elapsed=gameClock-placeStart,panel=$('landmark');
  if(elapsed<2.36&&!(placeIndex===0&&laps>0)){
   panel.hidden=false;
@@ -4780,9 +4741,7 @@ function paintProps(d){
 }
 let nextRow,rowIndex,fishLane;
 function makeRoadItems(){
- if(mapId==='axis'||mapId==='stadium')return;
  while(nextRow<travel+112){
-  if(mapId==='west'&&nextRow>880&&nextRow<=1100){nextRow+=17;rowIndex++;continue}
   // 在终点两侧留出庆祝区。计分和道具都用累计里程，下一圈的鱼干也能从本圈看见。
   const d=wrap(nextRow);
   if(d>1177||d<24){
@@ -4838,47 +4797,32 @@ let fishRun=0,studyRun=0,studyToastShown=false,wallToastShown=false,streak=0,egg
 let keys=(()=>{const v=readSave('calico-campus-keys');if(v===null){writeSave('calico-campus-keys',1);return 1}const n=Number(v);return Number.isSafeInteger(n)&&n>=0?n:0})();
 function saveKeys(){writeSave('calico-campus-keys',keys);updateKeyBadge()}
 function updateKeyBadge(){$('keyBadge').innerHTML=ico('key')+'×'+keys}
-function updateStampBadge(){$('stampBadge').textContent='集章 '+stamps.size+'/'+curMap().stamps.length}
+function updateStampBadge(){$('stampBadge').textContent='集章 '+stamps.size+'/'+stations.length}
 function stampStation(index){
- if(mode!=='play'||stamps.has(index)||!curMap().stamps.includes(index))return;
+ if(mode!=='play'||stamps.has(index))return;
  stamps.add(index);updateStampBadge();
  const name=stations[index][1],seal=$('stampSeal');
  $('sealChar').textContent=name[0];seal.hidden=false;
  seal.animate([{transform:'scale(2.1) rotate(-24deg)',opacity:0},{transform:'scale(1) rotate(-12deg)',opacity:1,offset:.35},{transform:'scale(1) rotate(-12deg)',opacity:1,offset:.75},{transform:'scale(.96) rotate(-12deg)',opacity:0}],{duration:1500,easing:'ease-out'}).onfinish=()=>seal.hidden=true;
  shake=max(shake,.14);tone(392,392,.14,.06,0,'triangle');tone(587,587,.18,.05,.09,'triangle');
- if(stamps.size>=curMap().stamps.length&&!stampFull){
-  stampFull=true;
-  if(curMap().stamps.length>=4){keys++;saveKeys();points+=500;digits('score',points);
-   powerToast((curMap().stamps.length===11?'十一章集齐':'本图地标集齐')+'！奖励钥匙 +1 · 500 分')}
-  else powerToast(name+' 打卡！本图地标集齐');
-  [659,784,988,1319].forEach((f,i)=>tone(f,f,.24,.06,i*.1,'triangle'))
- }else powerToast(name+' 打卡！集章 '+stamps.size+'/'+curMap().stamps.length)
+ if(stamps.size>=stations.length&&!stampFull){
+  stampFull=true;keys++;saveKeys();points+=500;digits('score',points);
+  powerToast('十一章集齐！奖励钥匙 +1 · 500 分');[659,784,988,1319].forEach((f,i)=>tone(f,f,.24,.06,i*.1,'triangle'))
+ }else powerToast(name+' 打卡！集章 '+stamps.size+'/'+stations.length)
 }
 let mode='title',intro=0,shake=0,jumpBuffer=0,best=0,shown=-1,gameClock=0;
 let slideT=0,slideK=0,slidePend=false,beamToastShown=false;
 try{best=Number(localStorage.getItem('calico-campus-high'))||0}catch{}
-function setupMapItems(){
- const m=curMap();
- if(m.branch){
-  branch=BRANCHES.find(b=>b.id===m.branch);branchMergeT=m.end;
-  spawnBranchItems(branch,branch.fork,branch.merge);
- }
- if(mapId==='ring'||mapId==='west')makeRoadItems();
- if(mapId==='west')for(let i=stuff.length-1;i>=0;i--)
-  if(!stuff[i].branch&&stuff[i].d>880&&stuff[i].d<=1100)recycle(i);
-}
 function reset(){
  while(stuff.length)recycle(stuff.length-1);
  travel=lane=x=height=vy=points=speed=invincible=slow=elapsed=stride=intro=shake=jumpBuffer=gameClock=0;
- totalDist=0;travel=curMap().start;
- branch=null;branchMergeT=0;forkPrompted.clear();lives=maxLives=diff()[4];shown=-1;boards=3;boardOn=false;chillToastShown=false;magnetT=doubleT=shoesT=0;shieldOn=false;fishRun=studyRun=streak=0;studyToastShown=wallToastShown=beamToastShown=false;slideT=slideK=0;slidePend=false;eggSeen.clear();stamps.clear();stampFull=false;updateStampBadge();updateKeyBadge();newRoute();nextRow=mapId==='west'?884:29;rowIndex=0;
- if(mapId!=='stadium'&&mapId!=='west'){take('fish',0,7);take('fish',-.6,10.6,.85);take('fish',.5,14.2);take('fish',0,17.9);take('fish',-1,22.45,.85)}
- setupMapItems();updateStats();
+ branch=null;branchMergeT=0;forkPrompted.clear();lives=maxLives=diff()[4];shown=-1;boards=3;boardOn=false;chillToastShown=false;magnetT=doubleT=shoesT=0;shieldOn=false;fishRun=studyRun=streak=0;studyToastShown=wallToastShown=beamToastShown=false;slideT=slideK=0;slidePend=false;eggSeen.clear();stamps.clear();stampFull=false;updateStampBadge();updateKeyBadge();newRoute();nextRow=29;rowIndex=0;
+ take('fish',0,7);take('fish',-.6,10.6,.85);take('fish',.5,14.2);take('fish',0,17.9);take('fish',-1,22.45,.85);makeRoadItems();updateStats();
  for(let p of particles)p.life=0;
  gesture=null;updatePowerHud();
 }
 function updateStats(){
- digits('score',points);digits('distance',shown=floor(totalDist+travel-curMap().start));
+ digits('score',points);digits('distance',shown=floor(travel));
  Array.from($('lives').children).forEach((e,i)=>{e.classList.toggle('empty',i>=lives);e.style.display=i<maxLives?'':'none'});
  $('lives').setAttribute('aria-label',diffId==='chill'?'休闲模式，不会输':'剩余爱心 '+lives);
 }
@@ -4954,7 +4898,7 @@ function begin(){
   $('landmark').hidden=gameClock-placeStart>=2.36;$('celebrate').hidden=gameClock-partyStart>2.9;
   mode='play';$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('menuBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();tap();return
  }
- reset();mode='play';stampStation(curMap().stamps[0]);still.hidden=true;renderer.shadowMap.enabled=!software;solid.needsUpdate=true;if(software){scale=.89;resize()}$('splash').hidden=$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('menuBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();
+ reset();mode='play';stampStation(0);still.hidden=true;renderer.shadowMap.enabled=!software;solid.needsUpdate=true;if(software){scale=.89;resize()}$('splash').hidden=$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('menuBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();
  $('hurt').getAnimations().forEach(a=>a.cancel());$('point').getAnimations().forEach(a=>a.cancel());
  initAudio();[523,659,784,1047].forEach((n,i)=>tone(n,n,.18,.055,i*.066,'triangle'));
  powerToast(diffName()+'模式'+(diffId==='chill'?' · 不会输，慢慢逛':diff()[5]>1?' · 分数×'+diff()[5]:''));
@@ -4966,11 +4910,11 @@ function overlay(over){
   ;[523,440,392,262].forEach((n,i)=>tone(n,n*.98,.3,.065,i*.136,'triangle'))
  }
  $('pause').hidden=true;$('homeBtn').hidden=true;$('menuBtn').hidden=true;$('boardBtn').hidden=true;$('modal').hidden=false;$('revive').hidden=true;
- $('lapResult').textContent=laps+' '+curMap().unit;$('stampResult').textContent=stamps.size+' / '+curMap().stamps.length+' 章';
+ $('lapResult').textContent=laps+' 圈';$('stampResult').textContent=stamps.size+' / '+stations.length+' 章';
  $('cardBox').hidden=!over;if(over)drawCard();
  $('landmark').hidden=true;$('celebrate').hidden=true;
- $('result').textContent=over?petName()+'的本次成绩 · '+curMap().name+' · '+diffName()+'模式':'暂停游戏';
- $('total').textContent=points;$('length').textContent=floor(totalDist+travel-curMap().start)+' m';
+ $('result').textContent=over?petName()+'的本次成绩 · '+diffName()+'模式':'暂停游戏';
+ $('total').textContent=points;$('length').textContent=floor(travel)+' m';
  $('best').textContent='最高分  '+max(best,points);
  $('again').innerHTML=ico('play')+(over?'再跑一次':'继续游戏')
 }
@@ -4983,7 +4927,7 @@ function showRevive(){
  const btn=$('reviveBtn');
  btn.innerHTML=ico('key')+'用钥匙复活 ×'+keys;
  btn.disabled=keys<=0;
- $('reviveHint').textContent=keys>0?'复活后原地继续，分数距离不清零':'没有钥匙了，赛道上和集齐本图地标都能拿到';
+ $('reviveHint').textContent=keys>0?'复活后原地继续，分数距离不清零':'没有钥匙了，赛道上和集齐十一章都能拿到';
  $('revive').hidden=false;
  const arc=$('reviveArc'),C=2*Math.PI*40;arc.style.strokeDasharray=C;
  reviveEnd=performance.now()+5000;
@@ -5069,7 +5013,7 @@ function drawCard(){
  g.fillText(petName()+'跑校园',540,150);
  g.font='700 40px "PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle='#8a5a33';
  g.fillText(collegeId+'专门版 · 青岛幼儿师范高等专科学校胶州校区',540,212);
- const rows=[['地图',curMap().name],['分数',points],['距离',floor(totalDist+travel-curMap().start)+' 米'],['完成'+curMap().unit+'数',laps+' '+curMap().unit],['小鱼干',fishRun+' 条'],['学习元素',studyRun+' 件'],['地标集章',stamps.size+' / '+curMap().stamps.length+' 章'],['学院版',collegeId+' · '+petName()]];
+ const rows=[['分数',points],['距离',floor(travel)+' 米'],['完成圈数',laps+' 圈'],['小鱼干',fishRun+' 条'],['学习元素',studyRun+' 件'],['地标集章',stamps.size+' / '+stations.length+' 章'],['学院版',collegeId+' · '+petName()]];
  g.fillStyle='#fff6cf';g.strokeStyle='#814c2a';g.lineWidth=6;
  const bx=140,bw=800,by=898,bh=rows.length*47+30;
  g.beginPath();g.roundRect(bx,by,bw,bh,26);g.fill();g.stroke();
@@ -5100,7 +5044,7 @@ $('cardShare').onclick=async()=>{
  const b=await cardBlob();if(!b)return;
  const f=new File([b],'小花猫跑校园-战绩卡.png',{type:'image/png'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){
-  try{await navigator.share({files:[f],title:'小花猫跑校园战绩',text:'我在小花猫跑校园跑了 '+floor(totalDist+travel-curMap().start)+' 米！https://g13186575348-a11y.github.io/qingyoupaoku/'});return}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.share({files:[f],title:'小花猫跑校园战绩',text:'我在小花猫跑校园跑了 '+floor(travel)+' 米！https://g13186575348-a11y.github.io/qingyoupaoku/'});return}catch(e){if(e&&e.name==='AbortError')return}
  }
  $('cardSave').click()
 };
@@ -5138,38 +5082,13 @@ for(const [name,icon] of COLLEGES){
  $('collegePick').append(b2);
 }
 applyCollege();
-function applyMap(){
- $('routeLine').textContent=curMap().line;
- for(const b of $('mapPick').children)b.setAttribute('aria-pressed',String(b.dataset.map===mapId));
- for(const b of $('menuMap').children)b.setAttribute('aria-pressed',String(b.dataset.map===mapId));
- mapDrawn='';lapStamp=-1;
-}
-function setMap(id,restart=false){
- mapId=id;try{localStorage.setItem('calico-campus-map',id)}catch{}
- applyMap();tap();
- if(restart){$('menu').hidden=true;mode='title';begin();powerToast('换到'+curMap().name+'，重新开始')}
- else powerToast('地图：'+curMap().name);
-}
-for(const m of MAPS){
- const b=document.createElement('button');
- b.type='button';b.className='slab mapBtn';b.dataset.map=m.id;
- b.innerHTML=m.icon+' '+m.name+'<small>'+(m.end-m.start)+' 米/'+m.unit+'</small>';
- b.setAttribute('aria-label','选择地图'+m.name);
- b.onclick=()=>setMap(m.id);
- $('mapPick').append(b);
- const b2=document.createElement('button');
- b2.type='button';b2.className='slab';b2.dataset.map=m.id;b2.textContent=m.icon+' '+m.name;
- b2.onclick=()=>{if(m.id!==mapId)setMap(m.id,true);else{$('menu').hidden=true;closeMenu(true)}};
- $('menuMap').append(b2);
-}
-applyMap();
 function refreshMenu(){
  for(const b of $('menuDiff').children)b.setAttribute('aria-pressed',String(b.dataset.diff===diffId));
  for(const b of $('menuPet').children)b.setAttribute('aria-pressed',String(b.dataset.pet===petId));
  $('menuSound').textContent='声音：'+(soundOn?'开':'关');
  $('menuSeason').textContent=['春季','夏季','秋季','冬季'][season];
  $('menuTime').textContent=night?'夜晚':'白天';
- $('menuContinue').textContent=menuWasPlay?'继续游戏':'开始游戏';applyMap();
+ $('menuContinue').textContent=menuWasPlay?'继续游戏':'开始游戏';
 }
 for(const [id,name] of diffCatalog){
  const b=document.createElement('button');
@@ -5220,7 +5139,7 @@ function goHome(){
  reset();mode='title';gesture=null;
  $('modal').hidden=true;$('pause').hidden=true;$('homeBtn').hidden=true;$('menuBtn').hidden=true;$('boardBtn').hidden=true;
  $('landmark').hidden=true;$('celebrate').hidden=true;$('routePanel').hidden=true;$('powerToast').hidden=true;
- $('splash').hidden=false;$('start').hidden=false;$('hint').hidden=false;$('loading').hidden=true;$('mapPick').hidden=false;$('collegePick').hidden=false;$('petPick').hidden=false;$('diffPick').hidden=false;
+ $('splash').hidden=false;$('start').hidden=false;$('hint').hidden=false;$('loading').hidden=true;
  still.hidden=false;stillDirty=true;updatePowerHud();tap()
 }
 $('homeBtn').onclick=goHome;
@@ -5443,20 +5362,9 @@ function simulate(dt){
   height+=vy*dt-13*dt*dt;vy-=26*dt;
   if(height<=0){vy=height=0;burst(x,.12,travel,0,9);if(slidePend){slidePend=false;slideT=.7;tone(220,140,.16,.045,0,'triangle')}}
  }else if((dustTime-=dt)<0&&intro>.65){dustTime=slideT>0?.04:.085;burst(x+sin(stride)*.39,.17,travel-.52,0,slideT>0?4:2)}
- if(mapId!=='ring'&&travel>=curMap().end){
-  const m=curMap();laps++;totalDist+=m.end-m.start;travel=m.start+(travel-m.end);
-  while(stuff.length)recycle(stuff.length-1);
-  stamps.clear();stampFull=false;placeIndex=m.place;eggSeen.clear();
-  nextRow=mapId==='west'?884:29;rowIndex=0;setupMapItems();
-  announce(m.place);partyStart=gameClock;
-  $('lapMessage').textContent=m.name+' · 第 '+laps+' '+m.unit+'完成！';$('celebrate').hidden=false;
-  [523,659,784,1046,784,1046,1319].forEach((f,i)=>tone(f,f*1.02,.31,.063,i*.113,'triangle'));
-  powerToast('继续下一'+m.unit+'！');
- }
- if(floor(totalDist+travel)!==shown){digits('distance',shown=floor(totalDist+travel-curMap().start));updateRoute()}
+ if(floor(travel)!==shown){digits('distance',shown=floor(travel));updateRoute()}
  makeRoadItems();
  for(const b of BRANCHES){
-  if(b.mapOnly||mapId!=='ring')continue;
   const lapBase=floor(travel/LAP)*LAP;
   let forkT=b.fork+lapBase;if(forkT<travel-60)forkT+=LAP;
   const mergeT=b.merge+(forkT-b.fork);
@@ -5479,7 +5387,6 @@ function simulate(dt){
   if(branch===b&&travel>=branchMergeT){branch=null;powerToast('汇回校内环路')}
  }
  for(const [at,msg,bonus] of EGG_SPOTS){
-  if(at<curMap().start||at>curMap().end)continue;
   const lapAt=at+floor(travel/LAP)*LAP;
   if(travel>=lapAt&&travel<lapAt+26&&!eggSeen.has(lapAt)){
    eggSeen.add(lapAt);points+=bonus;digits('score',points);powerToast(msg);
@@ -5616,9 +5523,9 @@ function loop(now){
  }
  paint(dt)
 }
-window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,branch:branch?branch.id:null,stamps:stamps.size,map:mapId,laps,slideT:+slideT.toFixed(2),height:+height.toFixed(2),dist:Math.floor(totalDist+travel-curMap().start)}),chooseDiff,choosePet,chooseMap:id=>setMap(id),setLane:v=>lane=v,
+window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,branch:branch?branch.id:null,stamps:stamps.size,slideT:+slideT.toFixed(2),height:+height.toFixed(2)}),chooseDiff,choosePet,setLane:v=>lane=v,
  activateBoard,goHome,spawn:(kind,dist=2.2)=>take(kind,lane,travel+dist),hitTest:()=>hit({used:false,d:travel}),clearStuff:()=>{while(stuff.length)recycle(stuff.length-1)}};
-$('loading').hidden=true;$('start').hidden=$('hint').hidden=false;$('petPick').hidden=false;$('diffPick').hidden=false;$('collegePick').hidden=false;$('mapPick').hidden=false;showPets();showDiff();applyCollege();
+$('loading').hidden=true;$('start').hidden=$('hint').hidden=false;$('petPick').hidden=false;$('diffPick').hidden=false;$('collegePick').hidden=false;showPets();showDiff();applyCollege();
 requestAnimationFrame(loop);
 }
 
