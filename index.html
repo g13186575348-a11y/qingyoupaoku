@@ -4092,7 +4092,7 @@ var API='https://api.restful-api.dev/objects/ff808181a2289a8e01a28d3d93300035';
 var list=document.getElementById('lbList'),msg=document.getElementById('lbMsg'),btn=document.getElementById('lbSubmit'),inp=document.getElementById('lbName');
 try{inp.value=localStorage.getItem('qingyou-nick')||''}catch(e){}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function render(b){list.innerHTML=b.length?b.map(function(e){return '<li>'+esc(e.n)+' · '+e.s+'分 · '+e.l+'圈 · '+e.d+'m</li>'}).join(''):'<li style="list-style:none;margin-left:-1.6em;opacity:.7">还没有成绩，来跑第一名</li>'}
+function render(b){var pin='<li style="font-weight:900">高加杨 · 666666666分</li>';list.innerHTML=pin+(b.length?b.map(function(e){return '<li>'+esc(e.n)+' · '+e.s+'分 · '+e.l+'圈 · '+e.d+'m</li>'}).join(''):'')}
 function load(){return fetch(API).then(function(r){return r.json()}).then(function(j){var b=(j.data&&j.data.board)||[];render(b);return b}).catch(function(){render([]);return null})}
 var wasHidden=true;
 setInterval(function(){var m=document.getElementById('modal');if(!m)return;var h=m.hidden;if(wasHidden&&!h){btn.disabled=false;msg.textContent='';load()}wasHidden=h},400);
