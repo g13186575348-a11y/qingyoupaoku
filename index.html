@@ -281,6 +281,11 @@ body.night #hint i{background:#fff}
 #cardImg{width:min(240px,68vw);height:auto;border:3px solid #814c2a;border-radius:10px;display:block;margin:8px auto}
 #cardBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #cardBtns button{height:46px;padding:0 16px;font-size:17px;font-weight:900}
+#petPick{position:absolute;top:64%;left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto;z-index:3}
+.petBtn{height:58px;min-width:108px;font-weight:900;font-size:20px;gap:.35em;cursor:pointer;font-family:inherit;color:var(--ink)}
+.petBtn svg{height:36px;width:auto}
+.petBtn[aria-pressed=true]:after{background:linear-gradient(#fff5a1,#ffdc43 55%,#ffa31f);box-shadow:inset 0 0 0 3px #ff9b17,inset 0 calc(-1.45*var(--p)) #e07f13}
+@media(max-width:650px){#petPick{top:63%;gap:7px}.petBtn{height:52px;min-width:31vw;font-size:17px;padding:0 8px}.petBtn svg{height:30px}}
 </style></head>
 <body>
 <canvas id="land" aria-label="小花猫跑校园游戏场景"></canvas>
@@ -303,6 +308,7 @@ body.night #hint i{background:#fff}
 <div id="splash">
   <h1 aria-label="小花猫跑校园"><canvas id="logo"></canvas></h1>
   <button id="start" class="slab action" hidden><span data-icon="play"></span>开始游戏</button>
+  <div id="petPick" hidden role="group" aria-label="选择角色"></div>
   <div id="hint" hidden>
     <span class="kb"><kbd><span data-icon="left"></span></kbd><kbd><span data-icon="right"></span></kbd> / <kbd>A</kbd><kbd>D</kbd><b>变道</b></span>
     <i></i><span class="kb"><kbd>空格</kbd><b>跳跃</b></span><i></i>
@@ -963,7 +969,8 @@ function skyline(t,p){
  birds.count=idx;birds.position.copy(camera.position);birds.rotation.copy(camera.rotation);birds.instanceMatrix.needsUpdate=true
 }
 
-function makeCat(skin='calico') {
+function makeCat(skin='calico',species='cat') {
+  const dog=species==='dog',sheep=species==='sheep';
   const root = new THREE.Group(), rig = new THREE.Group(), cubes = [];
   const W=0xfffaf0, C=0xffe6c9, A=0xff9232, T=0xd96524, B=0x39303c, G=0x534451;
   // 每只猫只在首次选用时建立配色、花纹与配饰。所有皮肤共用下方同一套骨架。
@@ -978,9 +985,12 @@ function makeCat(skin='calico') {
     gold:   {fur:0xffd433,shade:0xf19214, iris:0xff6b21, pupil:0x421e19, ear:0xeb4440,nose:0xd93c39, muzzle:0xfff0b8, collar:0xe52425,trim:0xa6131f}
   };
   const classic=!Object.prototype.hasOwnProperty.call(styles,skin);
-  const {fur,shade,iris,pupil,ear:inner,nose,muzzle,collar,trim}=classic
+  let {fur,shade,iris,pupil,ear:inner,nose,muzzle,collar,trim}=classic
     ?{fur:W,shade:C,iris:0x9b5940,pupil:0x301d24,ear:0xff8394,nose:0xff8092,muzzle:0xfffdf4,collar:0xe72d36,trim:0xaf1d31}
     :styles[skin];
+  if(dog)Object.assign({},{});
+  if(dog){fur=0xf3d9ae;shade=0xb5763a;iris=0x7a4a21;pupil=0x2b1c12;inner=0xf2a7a0;nose=0x3a2a26;muzzle=0xfff3dd;collar=0x2f9e6e;trim=0x1c6b49}
+  if(sheep){fur=0xfffaf2;shade=0xe6d7bd;iris=0x5b4632;pupil=0x2b1c12;inner=0xf2a7a0;nose=0xc47b6a;muzzle=0xf2d7c4;collar=0xe5484d;trim=0xa62b30}
   const dark=skin==='black', lucky=skin==='gold', tabby=skin==='orange', point=skin==='siamese',
         pink=skin==='sakura', blue=skin==='blue', cow=skin==='cow', snow=skin==='white';
   const shadeOf=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t).getHex();
@@ -1027,6 +1037,8 @@ function makeCat(skin='calico') {
   coat(body,13,10,20,(x,y,z)=>{
     const a=Math.min(x,12-x), b=Math.min(y,9-y), c=Math.min(z,19-z);
     if(a+b<2||a+c<2||b+c<2||a+b+c<3)return 0;
+    if(dog)return (x>=8&&y>=5&&z>=3&&z<12)||(x<=3&&z>=12&&y>=6)?shade:y<2?0xe8c493:fur;
+    if(sheep)return y<2?shade:((x*3+y*5+z*7)%4===0)?0xf3e8d3:fur;
     if(!classic){
       if(tabby){
         if(y<2||z>=18&&y<6)return 0xffe2aa;
@@ -1049,6 +1061,8 @@ function makeCat(skin='calico') {
   coat(face,20,12,14,(x,y,z)=>{
     const a=Math.min(x,19-x), b=Math.min(y,11-y), c=Math.min(z,13-z);
     if(a+b<2||a+c<2||b+c<1||a+b+c<3)return 0;
+    if(dog)return x<6&&y>=6?shade:y<2?0xe8c493:fur;
+    if(sheep)return y>=9?fur:z>=8?muzzle:fur;
     if(!classic){
       if(tabby){
         if(z>7&&y<=1+(a>=6)+(a>=8))return 0xffebc4;
@@ -1094,7 +1108,19 @@ function makeCat(skin='calico') {
     const ear=joint(face,s*9.7,7,0);
     const outer=classic?(s<0?A:B):point||cow&&s<0?shade:fur;
     ears.push(ear);
-    for(let i=0;i<5;i++){
+    if(dog){
+      for(let i=0;i<5;i++){
+        box(ear,0x9a6130,s*(2.1+i*.7),-i*3,0,6.8-i*.6,3.9,7.2-i*.4);
+        box(ear,shade,s*(2.1+i*.7),-i*3,3.35-i*.2,4.2-i*.4,2.8,.35);
+      }
+    }else if(sheep){
+      box(ear,muzzle,s*2.6,-1.2,0,6.4,2.7,4.4);
+      box(ear,inner,s*3.1,-1.2,2.25,4.2,1.5,.3);
+      for(let i=0;i<5;i++){
+        const a=i/4*Math.PI*1.25;
+        box(ear,0xd9b380,s*(.4+Math.sin(a)*3.4),2.6+Math.cos(a)*2.9,-.4,2.7-i*.28,2.7-i*.28,2.7-i*.28);
+      }
+    }else for(let i=0;i<5;i++){
       const w=10-1.8*i, d=6-.5*i;
       box(ear,i>=3&&(lucky||pink||tabby||blue)?shade:outer,s*i*.68,i*2+1,0,w,2,d);
       if(i<4){
@@ -1119,13 +1145,13 @@ function makeCat(skin='calico') {
     box(face,muzzle,s*1.66,-3.55,11,3.66,3,1.12);
     box(face,lip,s*.73,-4.33,11.67,1.67,.5,.31,-s*.32);
     box(face,lip,s*1.96,-4.33,11.67,1.15,.5,.31,s*.4);
-    for(let k=0;k<2;k++)box(face,whiskers,s*15,-3.23-k*2.3,9.22,5.4,.49,.56,s*(.07-.29*k));
+    if(!dog&&!sheep)for(let k=0;k<2;k++)box(face,whiskers,s*15,-3.23-k*2.3,9.22,5.4,.49,.56,s*(.07-.29*k));
     if(lucky)box(face,0xe64029,s*6.6,3.67,10.65,2.96,.95,.58,-s*.23);
     for(const f of [-1,1]){
       const leg=joint(trunk,s*5.55,-2.45,f*9.25-2);
       legs.push({leg,f,s});
-      box(leg,classic?(s===f?W:f>0?A:B):cow&&s===f?shade:point?0xb58e76:fur,0,-1.97,0,5.45,5.15,5.9);
-      box(leg,tabby||pink?fur:lucky?shade:sock,0,-5.38,0,5.37,3.8,5.85);
+      box(leg,dog||sheep?fur:classic?(s===f?W:f>0?A:B):cow&&s===f?shade:point?0xb58e76:fur,0,-1.97,0,5.45,5.15,5.9);
+      box(leg,dog?muzzle:sheep?muzzle:tabby||pink?fur:lucky?shade:sock,0,-5.38,0,5.37,3.8,5.85);
       box(leg,sock,0,-7.77,.63,5.85,3.5,7.25);
       box(leg,soles,0,-8.37,4.3,4.2,.8,.15);
       box(leg,classic?0xff9c9e:inner,0,-9.49,.42,3.1,.16,2.7);
@@ -1135,6 +1161,23 @@ function makeCat(skin='calico') {
   box(face,nose,0,-2.68,11.85,2.6,1.07,.55);
   box(face,classic?0xe96674:shadeOf(nose,lip,.24),0,-3.5,11.84,1.35,.6,.49);
   box(face,classic?0xffc1b4:pale,-.55,-2.5,12.15,.81,.43,.14);
+  if(dog){
+    box(face,muzzle,0,-3.7,12.7,7.6,4.3,3.4);
+    box(face,0x33241f,0,-2.5,14.5,3.7,2.2,1.1);
+    box(face,0xff8fa3,0,-6.6,13.3,2.7,3.1,.75);
+    box(face,0xffc2cd,0,-6.2,13.75,1.1,2.2,.2);
+  }
+  if(sheep){
+    box(face,muzzle,0,-3.9,12.2,6.2,3.8,2.4);
+    box(face,0xa85f4f,-1.25,-3.2,13.45,.85,.85,.3);
+    box(face,0xa85f4f,1.25,-3.2,13.45,.85,.85,.3);
+    for(let gx=-2;gx<=2;gx++)for(let gz=-1;gz<=2;gz++){
+      const r=Math.abs(gx)+Math.abs(gz-.5);
+      box(face,(gx+gz)%2?0xfffaf2:0xf3e8d3,gx*3.6,9.6-r*.55,gz*3.6-1,4.3,3.6,4.3);
+    }
+    for(let gx=-1;gx<=1;gx++)for(let gz=0;gz<5;gz++)
+      box(body,(gx+gz)%2?0xfffaf2:0xf3e8d3,gx*5.2,8.6-Math.abs(gx)*1.1,gz*5.4-10.5,5.4,3.8,5.4);
+  }
   const bell=joint(trunk,0,.5,13.8);
   box(trunk,collar,0,1,10.8,20.4,2.8,6.1);
   box(trunk,collar,0,7.1,-1.5,17.6,3.35,3.65);
@@ -1213,7 +1256,9 @@ function makeCat(skin='calico') {
     chime(bell);
   }
   const tail=[];
-  const tailColors=classic?[B,A,A,B,B,A,A,B,B,A,W,W]
+  const tailColors=dog?[shade,shade,fur,fur,fur,fur,fur,fur,muzzle,muzzle,muzzle,muzzle]
+    :sheep?Array(12).fill(0xfffaf2)
+    :classic?[B,A,A,B,B,A,A,B,B,A,W,W]
     :dark?[...Array(5).fill(fur),...Array(5).fill(0x3d3a4d),0x504b5e,0x504b5e]
     :snow?[...Array(8).fill(0xe8efff),...Array(4).fill(fur)]
     :blue?[...Array(8).fill(shade),...Array(4).fill(fur)]
@@ -1224,7 +1269,7 @@ function makeCat(skin='calico') {
   tailColors.forEach((col,i)=>{
     const jointTail=joint(trunk);
     tail.push(jointTail);
-    const width=i===11?3.7:4.7-.025*i;
+    const width=sheep?5.6-i*.22:dog?4.4-.16*i:i===11?3.7:4.7-.025*i;
     box(jointTail,col,0,0,0,width,width,width);
   });
   const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),cubes.length);
@@ -1246,8 +1291,8 @@ function makeCat(skin='calico') {
     for(let i=0;i<2;i++){
       const ear=ears[i],s=2*i-1;
       const twitch=Math.max(0,1-abs((t+i*.23)%4.17-1.65)*4);
-      ear.rotation.z=-s*(.025+.23*twitch+.065*step*gait);
-      ear.rotation.x=-.23*run+.085*gait*cos(stride*2+i);
+      ear.rotation.z=dog?-s*(.16+.13*sin(t*7.3+i*2.1)+.1*step*gait):sheep?-s*(.05+.07*sin(t*3.1+i*2.4)):-s*(.025+.23*twitch+.065*step*gait);
+      ear.rotation.x=dog?-.1*run+.14*gait*cos(stride*2+i):-.23*run+.085*gait*cos(stride*2+i);
       eyes[i].scale.set(1.08,1.06-.97*blink,1);
     }
     bell.rotation.z=.32*gait*step+.09*idle*sin(2*t);
@@ -1258,7 +1303,9 @@ function makeCat(skin='calico') {
     }
     for(let i=0;i<tail.length;i++){
       const q=i/(tail.length-1), a=q*2.39;
-      tail[i].position.set(-1-13*sin(a)*(.92+.12*sin(t*2.52-q))+q*3*sin(2.3*t-q),
+      if(dog)tail[i].position.set(sin(t*11-q*1.6)*(1.5+10*q),6+9*q+q*(1.1*run*step-2.6*air),-15-6.5*q);
+      else if(sheep)tail[i].position.set(sin(t*3.4-q)*1.6*q,5+3.2*q,-15-2.6*q);
+      else tail[i].position.set(-1-13*sin(a)*(.92+.12*sin(t*2.52-q))+q*3*sin(2.3*t-q),
         1+19*q+q*(1.25*sin(t*2.42-q)+1.25*run*step-3.5*air),
         -15-10*sin(a*.87)-run*q*4);
     }
@@ -2775,7 +2822,58 @@ function getCat(id){
  }
  return cachedCats.get(id)
 }
-let cat=getCat(skinId);
+const petCatalog=[['cat','小花猫'],['dog','小狗'],['sheep','小羊']];
+let petId=readSave('calico-campus-pet');
+if(!petCatalog.some(([id])=>id===petId))petId='cat';
+const petName=()=>petCatalog.find(([id])=>id===petId)[1];
+const cachedPets=new Map();
+function getPet(){
+ if(petId==='cat')return getCat(skinId);
+ if(!cachedPets.has(petId)){
+  const item=makeCat('calico',petId);item.root.children.forEach(o=>o.castShadow=false);
+  cachedPets.set(petId,item)
+ }
+ return cachedPets.get(petId)
+}
+function petIcon(id){
+ if(id==='cat')return catIcon(skinId);
+ const rows=id==='dog'?[
+  'SS............SS','SSS..........SSS','SS.FFFFFFFFFF.SS','SSFFFFFFFFFFFFSS',
+  'SSFFXXFFFFXXFFSS','SSFFXXFFFFXXFFSS','.SFFFFFFFFFFFS..','..FFFFMMMMFFFF..',
+  '..FFFMMNNMMFFF..','..FFFFMTTMFFFF..','...FFF.TT.FFF...','....FFFFFFFF....']
+ :[
+  '..HH..WWWW..HH..','.HHHHWWWWWWWHHHH','HHH.WWWWWWWW.HHH','....WWWWWWWW....',
+  '..EEFFFFFFFFEE..','..EEFXFFFFXFE...','....FFFFFFFFFF..','....FFFNNNNFFF..',
+  '....FFFFFFFFFF..','.....FFFFFFFF...','......FFFFFF....'];
+ const map={S:'#b5763a',F:id==='dog'?'#f3d9ae':'#f2d7c4',M:'#fff3dd',X:'#2b1c12',N:'#3a2a26',T:'#ff8fa3',H:'#d9b380',W:'#fffaf2',E:'#f2a7a0'};
+ return pixelSVG(rows,'miniPet',map)
+}
+let cat=getPet();
+const petButtons=new Map();
+function showPets(){
+ for(const [id] of petCatalog){
+  const b=petButtons.get(id);if(!b)continue;
+  b.setAttribute('aria-pressed',String(petId===id));
+  if(id==='cat')b.innerHTML=petIcon(id)+'<span>小花猫</span>'
+ }
+}
+function choosePet(id){
+ if(petId===id||mode!=='title')return;
+ cat.root.removeFromParent();
+ petId=id;writeSave('calico-campus-pet',id);
+ cat=getPet();scene.add(cat.root);
+ showPets();stillDirty=true;tap();
+ tone(id==='dog'?392:id==='sheep'?523:659,id==='dog'?523:id==='sheep'?659:784,.16,.05,.05,'triangle')
+}
+for(const [id,name] of petCatalog){
+ const b=document.createElement('button');
+ b.type='button';b.className='petBtn slab';b.dataset.pet=id;
+ b.setAttribute('aria-label','选择角色 '+name);
+ b.innerHTML=petIcon(id)+'<span>'+name+'</span>';
+ b.addEventListener('click',()=>choosePet(id));
+ $('petPick').append(b);petButtons.set(id,b)
+}
+showPets();
 const skinButtons=new Map();
 function outfitButton(){
  $('outfits').innerHTML=catIcon(skinId)+'<span>皮肤</span><i class="notice" aria-hidden="true"></i>';
@@ -2956,6 +3054,7 @@ function chooseSkin(id){
 }
 function openCloset(){
  if(closet.open||$('start').hidden&&mode==='title')return;
+ if(petId!=='cat'){cat.root.removeFromParent();cat=getCat(skinId)}
  fishTotal=max(fishTotal,loadFish());
  gesture=null;dragPreview=null;
  $('outfits').classList.remove('unseen');
@@ -2970,7 +3069,7 @@ function openCloset(){
 function dismissCloset(){
  if(!closet.open)return;
  dragPreview=gesture=null;
- cat.root.removeFromParent();scene.add(cat.root);
+ cat.root.removeFromParent();cat=getPet();scene.add(cat.root);
  closet.close();
  $('outfits').setAttribute('aria-expanded','false');
  $('outfits').blur();
@@ -3301,7 +3400,7 @@ function overlay(over){
  $('lapResult').textContent=laps+' 圈';$('stampResult').textContent=stamps.size+' / '+stations.length+' 章';
  $('cardBox').hidden=!over;if(over)drawCard();
  $('landmark').hidden=true;$('celebrate').hidden=true;
- $('result').textContent=over?'本次成绩':'暂停游戏';
+ $('result').textContent=over?petName()+'的本次成绩':'暂停游戏';
  $('total').textContent=points;$('length').textContent=floor(travel)+' m';
  $('best').textContent='最高分  '+max(best,points);
  $('again').innerHTML=ico('play')+(over?'再跑一次':'继续游戏')
@@ -3356,24 +3455,42 @@ function drawCard(){
  g.fillStyle='#fff6cf';for(let r=0;r<4;r++)for(let i=0;i<5;i++)g.fillRect(370+i*74,520+r*78,42,48);
  g.fillStyle='#69b457';g.fillRect(0,860,1080,490);
  g.fillStyle='#f6ce94';g.beginPath();g.moveTo(430,1350);g.lineTo(520,860);g.lineTo(560,860);g.lineTo(650,1350);g.closePath();g.fill();
- // 小花猫（程序化）
+ // 本局角色（程序化）
  const cx=540,cy=725;
- g.strokeStyle='#9d603f';g.lineWidth=34;g.lineCap='round';
+ const dogCard=petId==='dog',sheepCard=petId==='sheep';
+ g.strokeStyle=dogCard?'#b5763a':sheepCard?'#fffaf2':'#9d603f';g.lineWidth=34;g.lineCap='round';
  g.beginPath();g.moveTo(cx+150,cy+90);g.quadraticCurveTo(cx+300,cy+40,cx+270,cy-110);g.stroke();
- g.fillStyle='#fff7eb';g.beginPath();g.ellipse(cx,cy+70,175,140,0,0,7);g.fill();
- g.fillStyle='#ff9132';g.beginPath();g.ellipse(cx-95,cy+30,80,66,-.5,0,7);g.fill();
- g.fillStyle='#9d603f';g.beginPath();g.ellipse(cx+105,cy+110,72,58,.4,0,7);g.fill();
- g.fillStyle='#fff7eb';g.beginPath();g.arc(cx,cy-95,128,0,7);g.fill();
- g.beginPath();g.moveTo(cx-105,cy-170);g.lineTo(cx-78,cy-268);g.lineTo(cx-18,cy-198);g.closePath();g.fill();
- g.beginPath();g.moveTo(cx+105,cy-170);g.lineTo(cx+78,cy-268);g.lineTo(cx+18,cy-198);g.closePath();g.fill();
- g.fillStyle='#ff9132';g.beginPath();g.ellipse(cx+62,cy-168,62,50,.5,0,7);g.fill();
+ g.fillStyle=dogCard?'#f3d9ae':'#fff7eb';g.beginPath();g.ellipse(cx,cy+70,175,140,0,0,7);g.fill();
+ g.fillStyle=dogCard?'#b5763a':sheepCard?'#f3e8d3':'#ff9132';g.beginPath();g.ellipse(cx-95,cy+30,80,66,-.5,0,7);g.fill();
+ g.fillStyle=dogCard?'#e8c493':sheepCard?'#fffaf2':'#9d603f';g.beginPath();g.ellipse(cx+105,cy+110,72,58,.4,0,7);g.fill();
+ g.fillStyle=dogCard?'#f3d9ae':sheepCard?'#f2d7c4':'#fff7eb';g.beginPath();g.arc(cx,cy-95,128,0,7);g.fill();
+ if(dogCard){
+  g.fillStyle='#b5763a';
+  g.beginPath();g.ellipse(cx-128,cy-95,42,105,.25,0,7);g.fill();
+  g.beginPath();g.ellipse(cx+128,cy-95,42,105,-.25,0,7);g.fill();
+  g.beginPath();g.ellipse(cx-62,cy-168,62,50,.5,0,7);g.fill();
+  g.fillStyle='#fff3dd';g.beginPath();g.ellipse(cx,cy-38,66,48,0,0,7);g.fill();
+  g.fillStyle='#ff8fa3';g.beginPath();g.ellipse(cx,cy+8,24,38,0,0,7);g.fill();
+ }else if(sheepCard){
+  g.strokeStyle='#d9b380';g.lineWidth=30;
+  g.beginPath();g.arc(cx-128,cy-168,44,.4,4.6);g.stroke();
+  g.beginPath();g.arc(cx+128,cy-168,44,Math.PI-.4,Math.PI+4.2);g.stroke();
+  g.fillStyle='#fffaf2';
+  for(let i=-2;i<=2;i++){g.beginPath();g.arc(cx+i*52,cy-205+Math.abs(i)*16,52,0,7);g.fill()}
+  g.beginPath();g.ellipse(cx-138,cy-105,40,24,.5,0,7);g.fill();
+  g.beginPath();g.ellipse(cx+138,cy-105,40,24,-.5,0,7);g.fill();
+ }else{
+  g.beginPath();g.moveTo(cx-105,cy-170);g.lineTo(cx-78,cy-268);g.lineTo(cx-18,cy-198);g.closePath();g.fill();
+  g.beginPath();g.moveTo(cx+105,cy-170);g.lineTo(cx+78,cy-268);g.lineTo(cx+18,cy-198);g.closePath();g.fill();
+  g.fillStyle='#ff9132';g.beginPath();g.ellipse(cx+62,cy-168,62,50,.5,0,7);g.fill();
+ }
  g.fillStyle='#33171d';g.beginPath();g.arc(cx-46,cy-100,13,0,7);g.arc(cx+46,cy-100,13,0,7);g.fill();
  g.fillStyle='#ef877a';g.beginPath();g.moveTo(cx-14,cy-66);g.lineTo(cx+14,cy-66);g.lineTo(cx,cy-48);g.closePath();g.fill();
  g.strokeStyle='#33171d';g.lineWidth=7;g.beginPath();g.arc(cx,cy-44,30,.25,Math.PI-.25);g.stroke();
  // 标题与成绩
  g.textAlign='center';g.fillStyle='#542f26';
  g.font='900 96px "PingFang SC","Microsoft YaHei",sans-serif';
- g.fillText('小花猫跑校园',540,150);
+ g.fillText(petName()+'跑校园',540,150);
  g.font='700 40px "PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle='#8a5a33';
  g.fillText('青岛幼儿师范高等专科学校 · 胶州校区',540,212);
  const rows=[['分数',points],['距离',floor(travel)+' 米'],['完成圈数',laps+' 圈'],['小鱼干',fishRun+' 条'],['地标集章',stamps.size+' / '+stations.length+' 章']];
@@ -3681,7 +3798,7 @@ function loop(now){
 }
 window.__catGame={state:()=>({mode,boards,boardOn,lives,points,travel:Math.floor(travel),magnetT,doubleT,shieldOn,shoesT}),
  activateBoard,goHome,spawn:kind=>take(kind,lane,travel+2.2),hitTest:()=>hit({used:false,d:travel})};
-$('loading').hidden=true;$('start').hidden=$('hint').hidden=false;
+$('loading').hidden=true;$('start').hidden=$('hint').hidden=false;$('petPick').hidden=false;showPets();
 requestAnimationFrame(loop);
 }
 
