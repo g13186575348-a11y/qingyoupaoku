@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#82d7ff">
-<title>小花猫跑校园 · 信息学院专门版</title>
+<title>小花猫跑校园</title>
 <style>
 :root{--ink:#542f26;--paper:#fff9dc;--edge:#ffefb5;--ui:clamp(2px,.36vmin,4px);--hud:clamp(38px,6.25vmin,68px);--pad:clamp(14px,3vmin,45px);--logo:min(89vh,83vw)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -259,6 +259,7 @@ body.night #hint i{background:#fff}
  #routePanel{--side:22vh}
 }
 @media(max-width:850px) and (orientation:landscape){#controls .slab{padding:0;min-width:var(--hud)}#controls .slab span,#controls .chev{display:none}}
+
 </style>
 <style>@media (pointer:coarse){:root{--hud:clamp(46px,6.25vmin,68px)}}
 #boardBtn{position:fixed;left:max(var(--pad),env(safe-area-inset-left));bottom:max(var(--pad),env(safe-area-inset-bottom));z-index:6;width:72px;height:72px;flex-direction:column;gap:0;font-size:15px;font-weight:900}
@@ -329,6 +330,41 @@ body.night #hint i{background:#fff}
 ::-webkit-scrollbar-corner{background:#fff3c4}
 #menu .frame{max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
 #lbList{overscroll-behavior:contain}
+
+/* 主页面整理：标题/摘要/开始按钮第一眼，选择收成分组面板 */
+body.onTitle #stats{visibility:hidden}
+#editionBadge{top:34.5%}
+#splash .action{top:40.5%}
+#pickPanel{position:absolute;left:50%;transform:translateX(-50%);bottom:9%;width:min(94vw,560px);height:auto;min-width:0;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;padding:12px;pointer-events:auto;z-index:3;--paper:rgba(255,249,220,.94)}
+.pickRow{display:flex;align-items:center;gap:8px;width:100%}
+.pickLabel{flex:0 0 2.2em;font-weight:900;font-size:14px;opacity:.72;text-align:center}
+#collegePick,#petPick,#diffPick{position:static;transform:none;width:auto;flex:1;min-width:0}
+#collegePick{padding:2px}
+.collegeBtn{height:40px;font-size:14px;padding:0 10px}
+.petBtn{height:44px;font-size:14px;padding:0 2px;gap:.18em;overflow:hidden}
+.petBtn svg{height:24px}
+.diffBtn{height:42px}
+.diffBtn b{font-size:14px}
+.diffBtn small{font-size:9px}
+#hint{bottom:3.2%;font-size:14px}
+@media(max-aspect-ratio:1/1){
+ #editionBadge{top:35.5%}
+ #splash .action{top:41%}
+ #hint{bottom:3.2%}
+}
+@media(max-width:400px){
+ .pickLabel{font-size:13px;flex-basis:2em}
+ .petBtn{font-size:12px}.petBtn svg{height:20px}
+ .collegeBtn{font-size:13px;padding:0 8px}
+ #editionBadge{font-size:14px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #editionBadge{top:31%}
+ #splash .action{top:38%}
+ #pickPanel{bottom:6%;width:min(72vw,560px);padding:8px;gap:5px}
+ .collegeBtn,.petBtn,.diffBtn{height:34px}
+ #hint{display:none}
+}
 </style></head>
 <body>
 <canvas id="land" aria-label="小花猫跑校园游戏场景"></canvas>
@@ -351,17 +387,14 @@ body.night #hint i{background:#fff}
 </div>
 <div id="splash">
   <h1 aria-label="小花猫跑校园"><canvas id="logo"></canvas></h1>
-  <div id="editionBadge" class="slab">💻 信息学院专门版 · 软件技术</div>
-  <div id="routeLine" class="slab">南校门出发 · 沿校内环路绕一圈 1200 米</div>
+  <div id="editionBadge" class="slab">💻 信息学院 · 机器人 · 普通</div>
   <button id="start" class="slab action" hidden><span data-icon="play"></span>开始游戏</button>
-  <div id="collegePick" hidden role="group" aria-label="选择学院专门版"></div>
-  <div id="petPick" hidden role="group" aria-label="选择角色"></div>
-  <div id="diffPick" hidden role="group" aria-label="选择难度"></div>
-  <div id="hint" hidden>
-    <span class="kb"><kbd><span data-icon="left"></span></kbd><kbd><span data-icon="right"></span></kbd> / <kbd>A</kbd><kbd>D</kbd><b>变道</b></span>
-    <i></i><span class="kb"><kbd>空格</kbd><b>跳跃</b></span><i></i><span class="kb"><kbd>↓</kbd><b>滑铲</b></span><i></i>
-    <span class="touch"><span data-icon="hand"></span><b id="swipeText">触屏滑动</b></span>
+  <div id="pickPanel" class="slab" hidden>
+    <div class="pickRow"><span class="pickLabel">学院</span><div id="collegePick" role="group" aria-label="选择学院"></div></div>
+    <div class="pickRow"><span class="pickLabel">角色</span><div id="petPick" role="group" aria-label="选择角色"></div></div>
+    <div class="pickRow"><span class="pickLabel">难度</span><div id="diffPick" role="group" aria-label="选择难度"></div></div>
   </div>
+  <div id="hint" hidden><span class="touch"><span data-icon="hand"></span><b id="swipeText">左右变道 · 上滑跳 · 下滑铲</b></span></div>
   <div id="loading" role="status">正在加载校园…</div>
 </div>
 <div id="routePanel" class="slab" hidden>
@@ -447,7 +480,7 @@ body.night #hint i{background:#fff}
     <div class="menuRow" id="menuDiff"></div>
     <div class="menuLabel">角色</div>
     <div class="menuRow" id="menuPet"></div>
-    <div class="menuLabel">学院专门版</div>
+    <div class="menuLabel">学院</div>
     <div class="menuRow" id="menuCollege" style="flex-wrap:wrap"></div>
     <div class="menuLabel">设置</div>
     <div class="menuRow">
@@ -1297,7 +1330,7 @@ function buildCollege(name){
   const d=126+k*240;
   for(const s of [-1,1]){B(s*5.4,3.2,d,.3,6.4,.3,T.deep);B(s*5.4,6.6,d,.6,.35,.6,T.accent)}
   B(0,5.8,d,11.2,1.45,.2,T.main);
-  S(name+'专门版 · '+T.slogan,0,5.8,d-.14,10.8,1.25,0,T.ink,T.bg);
+  S(name+' · '+T.slogan,0,5.8,d-.14,10.8,1.25,0,T.ink,T.bg);
  }
  // 路灯旗：每 60 米学院色竖旗
  for(let k=0;k<20;k++){
@@ -4096,7 +4129,7 @@ function showPets(){
 function choosePet(id){
  if((heroOverride&&petId===id)||mode==='play')return;
  petId=id;writeSave('calico-campus-pet',id);
- heroOverride=true;refreshHero();showPets();stillDirty=true;tap();
+ heroOverride=true;refreshHero();showPets();stillDirty=true;tap();updateSummary();
  powerToast('已手动切换为'+petName()+' · 再切学院恢复专属主角');
  tone(id==='dog'?392:id==='sheep'?523:id==='zhang'?330:659,id==='dog'?523:id==='sheep'?659:id==='zhang'?440:784,.16,.05,.05,'triangle')
 }
@@ -4129,7 +4162,7 @@ function showDiff(){
 }
 function chooseDiff(id){
  if(diffId===id||mode==='play')return;
- diffId=id;writeSave('calico-campus-diff',id);showDiff();tap();
+ diffId=id;writeSave('calico-campus-diff',id);showDiff();tap();updateSummary();
  tone(id==='hell'?196:id==='hard'?262:id==='chill'?523:392,id==='hell'?147:id==='hard'?196:id==='chill'?659:523,.16,.05,.05,'triangle')
 }
 for(const [id,name,,,,,note] of diffCatalog){
@@ -4720,7 +4753,7 @@ function begin(){
   $('landmark').hidden=gameClock-placeStart>=2.36;$('celebrate').hidden=gameClock-partyStart>2.9;
   mode='play';$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('menuBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();tap();return
  }
- reset();mode='play';stampStation(0);still.hidden=true;renderer.shadowMap.enabled=!software;solid.needsUpdate=true;if(software){scale=.89;resize()}$('splash').hidden=$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('menuBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();
+ reset();mode='play';stampStation(0);still.hidden=true;document.body.classList.remove('onTitle');renderer.shadowMap.enabled=!software;solid.needsUpdate=true;if(software){scale=.89;resize()}$('splash').hidden=$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('menuBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();
  $('hurt').getAnimations().forEach(a=>a.cancel());$('point').getAnimations().forEach(a=>a.cancel());
  initAudio();[523,659,784,1047].forEach((n,i)=>tone(n,n,.18,.055,i*.066,'triangle'));
  powerToast(diffName()+'模式'+(diffId==='chill'?' · 不会输，慢慢逛':diff()[5]>1?' · 分数×'+diff()[5]:''));
@@ -4834,8 +4867,8 @@ function drawCard(){
  g.font='900 96px "PingFang SC","Microsoft YaHei",sans-serif';
  g.fillText(petName()+'跑校园',540,150);
  g.font='700 40px "PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle='#8a5a33';
- g.fillText(collegeId+'专门版 · 青岛幼儿师范高等专科学校胶州校区',540,212);
- const rows=[['分数',points],['距离',floor(travel)+' 米'],['完成圈数',laps+' 圈'],['小鱼干',fishRun+' 条'],['学习元素',studyRun+' 件'],['地标集章',stamps.size+' / '+stations.length+' 章'],['学院版',collegeId+' · '+petName()]];
+ g.fillText(collegeId+' · 青岛幼儿师范高等专科学校胶州校区',540,212);
+ const rows=[['分数',points],['距离',floor(travel)+' 米'],['完成圈数',laps+' 圈'],['小鱼干',fishRun+' 条'],['学习元素',studyRun+' 件'],['地标集章',stamps.size+' / '+stations.length+' 章'],['学院',collegeId+' · '+petName()]];
  g.fillStyle='#fff6cf';g.strokeStyle='#814c2a';g.lineWidth=6;
  const bx=140,bw=800,by=898,bh=rows.length*47+30;
  g.beginPath();g.roundRect(bx,by,bw,bh,26);g.fill();g.stroke();
@@ -4873,10 +4906,14 @@ $('cardShare').onclick=async()=>{
 updateKeyBadge();updateStampBadge();
 $('start').onclick=$('again').onclick=begin;
 let menuWasPlay=false;
+function updateSummary(){
+ const c=COLLEGES.find(([n])=>n===collegeId)||COLLEGES[0];
+ $('editionBadge').textContent=c[1]+' '+c[0]+' · '+petName()+' · '+diffName();
+}
 function applyCollege(){
  const c=COLLEGES.find(([n])=>n===collegeId)||COLLEGES[0];
- $('editionBadge').textContent=c[1]+' '+c[0]+'专门版 · '+c[2]+' · 主角'+petName();
- document.title='小花猫跑校园 · '+c[0]+'专门版';
+ updateSummary();
+ document.title='小花猫跑校园 · '+c[0];
  for(const b of $('menuCollege').children)b.setAttribute('aria-pressed',String(b.dataset.college===collegeId));
  for(const b of $('collegePick').children){
   const on=b.dataset.college===collegeId;
@@ -4885,11 +4922,11 @@ function applyCollege(){
  }
  if(builtCollege!==collegeId){buildCollege(collegeId);rebuildObstacleModels()}
  heroOverride=false;refreshHero();
- $('editionBadge').textContent=c[1]+' '+c[0]+'专门版 · '+c[2]+' · 主角'+petName();
+ updateSummary();
 }
 function setCollege(name){
  collegeId=name;writeSave('calico-campus-college',name);applyCollege();
- powerToast(name+'专门版 · 主角'+petName()+'跑');tap();
+ powerToast(name+' · 主角'+petName()+'跑');tap();
 }
 for(const [name,icon] of COLLEGES){
  const b=document.createElement('button');
@@ -4899,7 +4936,7 @@ for(const [name,icon] of COLLEGES){
  const b2=document.createElement('button');
  b2.type='button';b2.className='slab collegeBtn';b2.dataset.college=name;
  b2.textContent=icon+' '+name.replace('学院','');
- b2.setAttribute('aria-label','选择'+name+'专门版');
+ b2.setAttribute('aria-label','选择'+name);
  b2.onclick=()=>setCollege(name);
  $('collegePick').append(b2);
 }
@@ -4958,7 +4995,7 @@ $('pause').onclick=()=>{if(mode==='play')overlay(false)};
 function goHome(){
  if(mode==='title')return;
  stopRevive();$('revive').hidden=true;
- reset();mode='title';gesture=null;
+ reset();mode='title';gesture=null;document.body.classList.add('onTitle');
  $('modal').hidden=true;$('pause').hidden=true;$('homeBtn').hidden=true;$('menuBtn').hidden=true;$('boardBtn').hidden=true;
  $('landmark').hidden=true;$('celebrate').hidden=true;$('routePanel').hidden=true;$('powerToast').hidden=true;
  $('splash').hidden=false;$('start').hidden=false;$('hint').hidden=false;$('loading').hidden=true;
@@ -5223,7 +5260,7 @@ function resize(){
  const px=min(devicePixelRatio||1,1.6,Math.sqrt((software&&mode!=='title'?820000:2220000)/(w*h)));
  renderer.setPixelRatio(px*scale);renderer.setSize(w,h,false);
  camera.aspect=ratio;camera.updateProjectionMatrix();
- $('swipeText').textContent=w<=650&&h>w?'左右变道 · 上滑跳 · 下滑铲':'触屏滑动'
+ $('swipeText').textContent='左右变道 · 上滑跳 · 下滑铲'
 }
 addEventListener('resize',resize);resize();
 // 固定镜头下先缓存校园底图，后续只画呼吸、眨眼、摇尾和季节粒子。
@@ -5324,7 +5361,7 @@ function loop(now){
 }
 window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,stamps:stamps.size,slideT:+slideT.toFixed(2),height:+height.toFixed(2)}),chooseDiff,choosePet,setLane:v=>lane=v,
  activateBoard,goHome,spawn:(kind,dist=2.2)=>take(kind,lane,travel+dist),hitTest:()=>hit({used:false,d:travel}),clearStuff:()=>{while(stuff.length)recycle(stuff.length-1)}};
-$('loading').hidden=true;$('start').hidden=$('hint').hidden=false;$('petPick').hidden=false;$('diffPick').hidden=false;$('collegePick').hidden=false;showPets();showDiff();applyCollege();
+$('loading').hidden=true;$('start').hidden=$('hint').hidden=false;$('pickPanel').hidden=false;document.body.classList.add('onTitle');showPets();showDiff();applyCollege();
 requestAnimationFrame(loop);
 }
 
