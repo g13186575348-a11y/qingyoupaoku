@@ -374,7 +374,7 @@ body.night #hint i{background:#fff}
   <footer>
    <div id="unlockMeter">
     <span data-icon="fish"></span><span id="unlockLabel">招财猫解锁进度</span><span id="goldCount"></span>
-    <div id="track" role="progressbar" aria-label="累计收集小鱼干" aria-valuemin="0" aria-valuemax="50"><i id="fill"></i></div>
+    <div id="track" role="progressbar" aria-label="累计收集小鱼干" aria-valuemin="0" aria-valuemax="5000"><i id="fill"></i></div>
    </div>
    <button type="button" class="slab action" id="doneSkins"><span data-icon="tick"></span>完成</button>
   </footer>
@@ -3174,7 +3174,7 @@ campus();pack();weather();
 const glowLights=nightLights();
 // 皮肤与本局积分分别保存。一次拾取计一条小鱼干，跨局累计到 50 条。
 const closet=$('closet'),stage=$('catStage'),skinGrid=$('wardrobeGrid');
-const skinKey='calico-campus-skin',fishKey='calico-campus-fish',goldGoal=50;
+const skinKey='calico-campus-skin',fishKey='calico-campus-fish',goldGoal=5000;
 function readSave(k){try{return localStorage.getItem(k)}catch{return null}}
 function writeSave(k,v){try{localStorage.setItem(k,String(v))}catch{}}
 function loadFish(){
@@ -3990,12 +3990,8 @@ document.querySelector('#splash h1').addEventListener('click',()=>{
  if(mode!=='title')return;
  if(++logoTaps<5)return;
  logoTaps=0;
- if(skinId==='gold'){powerToast('已经是金色招财猫啦');return}
- cat.root.removeFromParent();
- petId='cat';writeSave('calico-campus-pet','cat');
- skinId='gold';cat=getCat('gold');scene.add(cat.root);
- showPets();showSelection();outfitButton();stillDirty=true;
- powerToast('彩蛋！金色招财猫提前试穿');
+ if(canEquip('gold')){powerToast('金色招财猫已经解锁，去衣橱穿上吧');return}
+ powerToast('彩蛋提示：金色招财猫要集齐 5000 条小鱼干（已有 '+fishTotal+'）');
  [659,784,988,1319].forEach((f,i)=>tone(f,f*1.02,.26,.06,i*.1,'triangle'));
 });
 $('pause').onclick=()=>{if(mode==='play')overlay(false)};
