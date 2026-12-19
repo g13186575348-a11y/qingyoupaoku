@@ -712,147 +712,6 @@ function routePoint(d,x=0){
          z:pathZ[i]+(pathZ[i+1]-pathZ[i])*f+x*sin(a),
          a:a+lap*TAU,k:(heading[i+1]-heading[i])*SAMPLES}
 }
-
-// ===== 多路线支线：中央轴线（近路）+ 西侧活动中心线（远路多吃食）=====
-// travel 仍是主线里程口径（圈数/集章/排行榜不变），支线只是几何映射：
-// 路口靠左道进入，支线进度按比例映射到主线 fork..merge 段，汇回自动接上。
-const BRANCHES=[
- {id:'axis',name:'中央轴线',fork:25,merge:590,speedMul:1.3,skip:[3],
-  tip:'前面路口：靠左道走中央轴线近路（障碍更密）',
-  pts:[[-15,0],[25,0],[20,-24],[10,-56],[4,-115],[5,-178],[2,-242],[0,-288],[-24,-311],[-60,-311]]},
- {id:'west',name:'西侧活动中心线',fork:880,merge:1100,speedMul:.95,skip:[],
-  tip:'前面路口：靠左道走西侧活动中心线（远路，吃食道具更丰）',
-  pts:[[-176.6,-120],[-176.6,-158.6],[-196,-140],[-222,-108],[-240,-62],[-232,-20],[-205,0],[-160,2],[-94,0],[-40,0]]}
-];
-let branch=null,branchMergeT=0;const forkPrompted=new Set();
-for(const b of BRANCHES){
- // Catmull-Rom 采样 + 弧长表，首尾为引导点，fork/merge 为第 1/倒数第 2 个控制点
- const P=b.pts,samples=[];
- for(let i=1;i<P.length-2;i++){
-  const p0=P[i-1],p1=P[i],p2=P[i+1],p3=P[i+2];
-  for(let j=0;j<40;j++){
-   const t=j/40,t2=t*t,t3=t2*t;
-   samples.push([
-    .5*((2*p1[0])+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),
-    .5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3),
-    i]);
-  }
- }
- samples.push([P[P.length-2][0],P[P.length-2][1],P.length-2]);
- const cum=[0];
- for(let i=1;i<samples.length;i++)cum.push(cum[i-1]+Math.hypot(samples[i][0]-samples[i-1][0],samples[i][1]-samples[i-1][1]));
- b.samples=samples;b.cum=cum;b.len=cum[cum.length-1];
- // 航向表：与主线同约定（0=北、π/2=东），从 fork 处主线航向连续展开
- b.angs=samples.map((q,i)=>{
-  const a=samples[max(0,i-2)],c=samples[min(samples.length-1,i+2)];
-  return Math.atan2(c[0]-a[0],-(c[1]-a[1]));
- });
- let base=headingAt(b.fork);
- for(let i=0;i<b.angs.length;i++){
-  while(b.angs[i]-base>PI)b.angs[i]-=TAU;
-  while(b.angs[i]-base<-PI)b.angs[i]+=TAU;
-  base=b.angs[i];
- }
-}
-function branchPoint(b,s,x=0){
- s=clamp(s,0,b.len);
- let lo=0,hi=b.cum.length-1;
- while(lo<hi){const mid=(lo+hi)>>1;if(b.cum[mid]<s)lo=mid+1;else hi=mid}
- const i=max(1,lo),f=(s-b.cum[i-1])/max(.0001,b.cum[i]-b.cum[i-1]);
- const A=b.samples[i-1],B=b.samples[i],a=b.angs[i-1]+(b.angs[i]-b.angs[i-1])*f;
- return {x:A[0]+(B[0]-A[0])*f+x*cos(a),z:A[1]+(B[1]-A[1])*f+x*sin(a),a,k:0};
-}
-// travel 空间点位：支线激活且里程在 fork..merge 内时走支线几何，否则主线
-function travelPoint(td,x=0){
- const d=wrap(td);
- if(branch&&d>=branch.fork&&d<=branch.merge){
-  const bp=branchPoint(branch,(d-branch.fork)/(branch.merge-branch.fork)*branch.len,x);
-  const blend=min(smooth(clamp((d-branch.fork)/20)),smooth(clamp((branch.merge-d)/20)));
-  if(blend>=1)return bp;
-  const mp=routePoint(td,x);
-  return {x:mp.x+(bp.x-mp.x)*blend,z:mp.z+(bp.z-mp.z)*blend,
-   a:mp.a+(bp.a-mp.a)*blend,k:0};
- }
- return routePoint(td,x);
-}
-function buildBranches(){
- const group=new THREE.Group();scene.add(group);
- const boxes=[];
- const bb=(x,y,z,w,h,l,c,yaw=0)=>boxes.push([x,y,z,w,h,l,c,yaw]);
- function bsign(text,x,y,z,w,h,yaw,ink='#fff1ce',bg='#9e382a'){
-  const key=text+'|'+ink+'|'+bg+'|'+(w>6?1:0);
-  let tex=signTexCache.get(key);
-  if(!tex){
-   const c=document.createElement('canvas'),g=c.getContext('2d');
-   c.width=w>6?1024:320;c.height=max(48,Math.round(c.width*h/w));
-   if(bg){g.fillStyle=bg;g.fillRect(0,0,c.width,c.height)}
-   const size=min(c.width/(text.length+.35),c.height*.87);
-   g.font='900 '+size+'px "Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif';
-   g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
-   g.fillStyle=g.strokeStyle=ink;g.lineWidth=size*.028;
-   g.strokeText(text,c.width/2,c.height*.468,c.width*.97);g.fillText(text,c.width/2,c.height*.468,c.width*.97);
-   tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
-   signTexCache.set(key,tex);
-  }
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
-   new THREE.MeshBasicMaterial({map:tex,transparent:!bg,depthWrite:!!bg,side:THREE.DoubleSide}));
-  mesh.position.set(x,y,z);mesh.rotation.y=yaw;group.add(mesh);
- }
- for(const b of BRANCHES){
-  // 路面带：主带 + 两侧边线 + 人行道，逐段沿支线采样铺设
-  const pos=[],idx=[],rgb=[];
-  const face=(x0,x1,s0,s1,y,c)=>{
-   const n=pos.length/3,col=new C(c);
-   for(const [xx,ss] of [[x0,s0],[x1,s0],[x0,s1],[x1,s1]]){
-    const q=branchPoint(b,ss,xx);pos.push(q.x,y,q.z);rgb.push(col.r,col.g,col.b);
-   }
-   idx.push(n,n+1,n+2,n+1,n+3,n+2);
-  };
-  for(let s0=0;s0<b.len;s0+=2){
-   const s1=min(b.len,s0+2);
-   face(-6.52,-4.42,s0,s1,.045,0xe0cfb1);face(4.42,6.52,s0,s1,.045,0xe0cfb1);
-   face(-4.18,4.18,s0,s1,.017,b.id==='axis'?0xe9c48f:0xe6ba85);
-   face(-4.11,-3.99,s0,s1,.026,0xfff8d7);face(3.99,4.11,s0,s1,.026,0xfff8d7);
-   if(floor(s0)%4<2){face(-1.43,-1.33,s0,s1,.034,0xfff8d7);face(1.33,1.43,s0,s1,.034,0xfff8d7)}
-  }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-  geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
-  geo.setIndex(idx);geo.computeVertexNormals();geo.computeBoundingSphere();
-  const surf=new THREE.Mesh(geo,paving);surf.receiveShadow=true;group.add(surf);
-  // 路边布景：树、路灯、长椅、花坛、路牌（复用积木件）
-  for(let s0=6;s0<b.len-4;s0+=11){
-   for(const sd of [-1,1]){
-    const q=branchPoint(b,s0+(sd>0?5:0),sd*7.6);
-    bb(q.x,1.1,q.z,.32,2.2,.32,0x8a5a33,-q.a);
-    bb(q.x,3.1,q.z,2.3,2.1,2.3,sd>0?0x5da244:0x74b84f,-q.a);
-    bb(q.x,4.3,q.z,1.5,1.1,1.5,0x8fce62,-q.a);
-   }
-   const lq=branchPoint(b,s0,-5.6);
-   bb(lq.x,2.3,lq.z,.16,4.6,.16,0x3c4652,-lq.a);
-   bb(lq.x,4.75,lq.z,.55,.3,.55,'lamp',-lq.a);
-   if(floor(s0)%33<11){
-    const cq=branchPoint(b,s0+3,5.9);
-    bb(cq.x,.45,cq.z,1.9,.16,.55,0xa9743f,-cq.a);
-    bb(cq.x,.22,cq.z,1.7,.44,.45,0x8a5a33,-cq.a);
-   }
-  }
-  // 路口指示牌：fork 前主线边 + 支线入口牌
-  const fp=routePoint(b.fork-14,-6.4);
-  bb(fp.x,1.5,fp.z,.18,3,.18,0x3c4652,-fp.a);
-  bsign(b.id==='axis'?'← 中央轴线 · 近路':'← 西侧活动中心线',fp.x,3.6,fp.z,7.6,1.5,-fp.a,'#fff1ce','#1f6f4a');
-  const ep=branchPoint(b,10,-6.2);
-  bsign(b.name,ep.x,3.4,ep.z,6.4,1.3,-ep.a,'#fff1ce','#9e382a');
-  bb(ep.x,1.4,ep.z,.18,2.8,.18,0x3c4652,-ep.a);
- }
- const mesh=new THREE.InstancedMesh(cube,solid,boxes.length);
- boxes.forEach(([x,y,z,w,h,l,c,yaw],i)=>{
-  tmp.position.set(x,y,z);tmp.scale.set(w,h,l);tmp.rotation.set(0,yaw,0);tmp.updateMatrix();
-  mesh.setMatrixAt(i,tmp.matrix);mesh.setColorAt(i,new C(c==='lamp'?0xfff2b0:c));
- });
- mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;group.add(mesh);
-}
-
 // 建筑、招牌和树木在各自的局部坐标系里保持刚性。只有路面、边线和散布物逐点沿曲线铺设。
 let site=null;
 function atSite(d,fn){
@@ -946,8 +805,7 @@ function placeWorld(d){
  camera.updateMatrixWorld();
  const fast=software&&mode!=='title';
  for(const s of chunks){
-  let rel=wrap(s.at-d+LAP/2)-LAP/2;
-  if(branch){const q=routePoint(s.at);rel=Math.hypot(q.x-camera.position.x,q.z-camera.position.z)-24}
+  const rel=wrap(s.at-d+LAP/2)-LAP/2;
   s.group.visible=rel<188&&rel> -39;
   if(!s.group.visible)continue;
   let tier=rel<34?4:rel<47?3:rel<64?2:rel<90?1:0;
@@ -960,8 +818,7 @@ function placeWorld(d){
   }
  }
  for(const s of collegeChunks){
-  let rel=wrap(s.at-d+LAP/2)-LAP/2;
-  if(branch){const q=routePoint(s.at);rel=Math.hypot(q.x-camera.position.x,q.z-camera.position.z)-24}
+  const rel=wrap(s.at-d+LAP/2)-LAP/2;
   s.group.visible=rel<188&&rel> -39;
   if(!s.group.visible)continue;
   let tier=rel<34?4:rel<47?3:rel<64?2:rel<90?1:0;
@@ -3276,16 +3133,13 @@ function campus(){
  for(let s of [-1,1]){
   // 近景路灯，入口花带与围栏。
   for(let d of [-.93,13.5,26,42,73,94,117,156,179,203,225,245,269,292,315,343,364,391,407,428,450,477,497,518,540,558,581,606,630,651,671,691,713,735,756,779,800,824,849,869,891,913,936,959,981,1003,1026,1048,1074,1098,1117,1147,1170,1189]) {
-   if(s<0&&(d===13.5||d===26||d===42||d===364)||s>0&&(d===581||d===558))continue;
+   if(s<0&&(d===13.5||d===42||d===364)||s>0&&(d===581||d===558))continue;
    atSite(d,()=>lamp(s*(d<12?5.55:5.91),d))
   }
   for(let d of [1183,1195,1,19.9,33]){
    if(d===33&&s===-1)continue;
    let k=d===1?3.9:d;
    let x=d===1195?11.86:d===1?11.98:d===19.9?22.1:d===33?11.1:7.6;
-   // 中央轴线支线从广场北穿：内侧两棵樱花挪到轴线两旁成行，不挡支线净空
-   if(s<0&&d===19.9){x=50;k=54}
-   if(s<0&&d===33){x=8;k=36}
    tree(x*s,k,d===1?1.28:1.05+rand()*.3)
   }
   for(let d of [1193,1.4,9.4,16.5]){
@@ -3299,7 +3153,7 @@ function campus(){
   }
   // 中景林带，开阔处与建筑之间留出草坪。
   for(let d=2;d<LAP;d+=12.2){
-   if(s<0&&(d<30||d>215&&d<350||d>440&&d<570||d>590&&d<700||d>815&&d<995)||s>0&&d>875&&d<995)continue;
+   if(s<0&&(d>215&&d<350||d>440&&d<570||d>590&&d<700||d>815&&d<995)||s>0&&d>875&&d<995)continue;
    const tx=s*(42+rand()*11);
    atSite(d,()=>{
     b(tx,3,d,.95,6,.92,0x73422b);b(tx,6,d,6.2,3.4,6,'leaf1');b(tx,8,d,4.3,2.43,4.5,'leaf2');
@@ -3330,7 +3184,7 @@ function campus(){
  atSite(205,()=>school(-37,184,7,4,32));
  atSite(640,()=>flipped(()=>school(-35,622,7,4,38)));
  atSite(988,()=>school(-29,975,6,3,31));
- tree(14.62,11.2,1.13);tree(-30,6,1.4);tree(-44,0,1.15);
+ tree(14.62,11.2,1.13);tree(-19.7,18,1.4);
 }
 
 // 喷泉的石阶、池沿、灯带和铜饰均是静态实例。水流使用独立的动态批次。
@@ -3490,8 +3344,8 @@ function gardenWalk(){
  for(let s of [-1,1]){
   for(let d of [4.64,9.15,15.1,1192.5,1198.61])meadow(s*4.76,d,7,.64,4);
  }
- pine(15.71,26.47,.92);pine(-42,24,1.04);
- pine(-26,2,.85);pine(13.98,17.55,.85);
+ pine(15.71,26.47,.92);pine(-19.64,24.35,1.04);
+ pine(-23.6,23.63,.85);pine(13.98,17.55,.85);
  for(let d of [556,576,591,610,660,676,701,712])meadow(-7.7,d,8,1.52,3.16);
  for(let d of [552,571,606,615])bench(-6.94,d);
  const b=(x,y,d,...args)=>block(x,y,d+87.5,...args);
@@ -4162,7 +4016,7 @@ function model(kind){
  mesh.receiveShadow=kind!=='fish';mesh.count=0;scene.add(mesh);
  return {mesh,matrices}
 }
-buildBranches();campus();pack();buildCollege((()=>{try{return localStorage.getItem('calico-campus-college')}catch{return null}})()||'信息学院');weather();
+campus();pack();buildCollege((()=>{try{return localStorage.getItem('calico-campus-college')}catch{return null}})()||'信息学院');weather();
 const glowLights=nightLights();
 // 皮肤与本局积分分别保存。一次拾取计一条小鱼干，跨局累计到 50 条。
 const closet=$('closet'),stage=$('catStage'),skinGrid=$('wardrobeGrid');
@@ -4537,26 +4391,7 @@ function take(kind,lane,dist,alt=0){
  Object.assign(item,{lane,d:dist,alt,x:lane*LANE,used:false});stuff.push(item)
 }
 function recycle(i){
- const item=stuff[i];item.branch=null;pools[item.kind].push(item);stuff.splice(i,1)
-}
-function spawnBranchItems(b,forkT,mergeT){
- const tag=()=>{const it=stuff[stuff.length-1];it.branch=b.id;it.forkD=forkT;it.mergeD=mergeT};
- let row=0;
- for(let d=forkT+14;d<mergeT-8;d+=17,row++){
-  const lane=floor(Math.random()*3)-1,lanes=[-1,0,1].filter(n=>n!==lane);
-  take(obstacles[(row+2)%obstacles.length],lane,d);tag();
-  if(b.id==='axis'&&Math.random()<.62){take(obstacles[(row+4)%obstacles.length],lanes.pop(),d);tag()}
-  const foodLane=lanes[floor(Math.random()*lanes.length)],dir=foodLane<=0?1:-1;
-  const n=b.id==='axis'?3:5+(row%2);
-  for(let j=0;j<n;j++){
-   const isStudy=row%3===0&&j===floor(n/2);
-   take(isStudy?study[(row/3|0)%3]:'fish',
-    clamp(foodLane+dir*((j%3)-1)*.8+(Math.random()-.5)*.6,-1.25,1.25),
-    d-5+j*(10/max(1,n-1))+(Math.random()-.5)*1.4,
-    isStudy?[0,.85,1.65][(row/3|0)%3]:[0,.85,0,1.65,0,.85][j%6]);tag();
-  }
-  if(b.id==='west'&&row%4===2){take(powers[1+(row%4)],foodLane,d+8);tag()}
- }
+ const item=stuff[i];pools[item.kind].push(item);stuff.splice(i,1)
 }
 // 地图轮廓与赛道共用采样点，按中心线累计路程显示当圈百分比。
 const mapCanvas=$('routeMap'),pen=mapCanvas.getContext('2d'),baseMap=document.createElement('canvas');
@@ -4614,14 +4449,6 @@ function drawMap(d){
    tile(x-1,y-6,3,3,season===0?'#ffacc2':green)
   }
   trace(q,LAP,11,'#68412b');trace(q,LAP,7,'#f6ce94');
-  for(const b of BRANCHES){
-   for(const [w,c] of [[7,'#68412b'],[4,'#f6ce94'],[1.6,'#ffebbf']]){
-    q.strokeStyle=c;q.lineWidth=w;q.lineJoin=q.lineCap='round';q.beginPath();
-    for(let s0=0;s0<=b.len;s0+=6){const pt=branchPoint(b,s0);
-     q.lineTo(19+106*(pt.x-minX)/(maxX-minX),18+100*(pt.z-minZ)/(maxZ-minZ))}
-    q.stroke();
-   }
-  }
   // 南/北校门标记（中轴两端，金色门柱）
   for(let fy of [.995,.005]){const [x,y]=rel(.58,fy);
    tile(x-6,y-2,3,5,'#e49b1b');tile(x+3,y-2,3,5,'#e49b1b');tile(x-6,y-3,12,2,'#b1422a')}
@@ -4634,8 +4461,7 @@ function drawMap(d){
   pen.fillStyle='#623421';pen.fillRect(Math.round(cx)-3,Math.round(cy)-3,7,7);
   pen.fillStyle=p<=d?'#ffdb26':'#fffdf4';pen.fillRect(Math.round(cx)-1,Math.round(cy)-1,3,3)
  }
- const pp=travelPoint(travel);
- const ax=19+106*(pp.x-minX)/(maxX-minX),ay=18+100*(pp.z-minZ)/(maxZ-minZ),marker=$('routeIcon');
+ const [ax,ay]=onMap(d),marker=$('routeIcon');
  marker.style.left=ax/144*100+'%';marker.style.top=ay/136*100+'%';
  if(mapSkin!==skinId){marker.innerHTML=catIcon(skinId);mapSkin=skinId}
  const pct=floor(d*100/LAP);
@@ -4662,10 +4488,7 @@ function updateRoute(){
   $('lapMessage').textContent='南校门 · 第 '+laps+' 圈完成！';$('celebrate').hidden=false;
   [523,659,784,1046,784,1046,1319].forEach((f,i)=>tone(f,f*1.02,.31,.063,i*.113,'triangle'))
  }
- while(placeIndex+1<stations.length&&d>=stations[placeIndex+1][0]){
-  if(branch&&branch.skip.includes(placeIndex+1))placeIndex++;
-  else announce(placeIndex+1);
- }
+ while(placeIndex+1<stations.length&&d>=stations[placeIndex+1][0])announce(placeIndex+1);
  drawMap(d)
 }
 const festival=$('confetti'),brush=festival.getContext('2d');
@@ -4709,8 +4532,7 @@ function paintProps(d){
   const dz=o.d-travel;
   if(o.used||dz>(software?57:78)||dz< -7)continue;
   const fish=o.kind==='fish'||o.kind==='goldfish'||study.includes(o.kind)||powers.includes(o.kind);
-  const q=o.branch?branchPoint(BRANCHES.find(b=>b.id===o.branch),
-   (o.d-o.forkD)/(o.mergeD-o.forkD)*BRANCHES.find(b=>b.id===o.branch).len,o.x):routePoint(o.d,o.x);
+  const q=routePoint(o.d,o.x);
   tmp.scale.set(1,1,1);tmp.position.set(q.x,0,q.z);tmp.rotation.set(0,-q.a,0);
   if(fish){
    // 吃食缩小到约六成，判定半径保持原样；每种姿态不同，远处也能分清
@@ -4816,7 +4638,7 @@ try{best=Number(localStorage.getItem('calico-campus-high'))||0}catch{}
 function reset(){
  while(stuff.length)recycle(stuff.length-1);
  travel=lane=x=height=vy=points=speed=invincible=slow=elapsed=stride=intro=shake=jumpBuffer=gameClock=0;
- branch=null;branchMergeT=0;forkPrompted.clear();lives=maxLives=diff()[4];shown=-1;boards=3;boardOn=false;chillToastShown=false;magnetT=doubleT=shoesT=0;shieldOn=false;fishRun=studyRun=streak=0;studyToastShown=wallToastShown=beamToastShown=false;slideT=slideK=0;slidePend=false;eggSeen.clear();stamps.clear();stampFull=false;updateStampBadge();updateKeyBadge();newRoute();nextRow=29;rowIndex=0;
+ lives=maxLives=diff()[4];shown=-1;boards=3;boardOn=false;chillToastShown=false;magnetT=doubleT=shoesT=0;shieldOn=false;fishRun=studyRun=streak=0;studyToastShown=wallToastShown=beamToastShown=false;slideT=slideK=0;slidePend=false;eggSeen.clear();stamps.clear();stampFull=false;updateStampBadge();updateKeyBadge();newRoute();nextRow=29;rowIndex=0;
  take('fish',0,7);take('fish',-.6,10.6,.85);take('fish',.5,14.2);take('fish',0,17.9);take('fish',-1,22.45,.85);makeRoadItems();updateStats();
  for(let p of particles)p.life=0;
  gesture=null;updatePowerHud();
@@ -5237,7 +5059,7 @@ function sparks(dt,d){
  for(let p of particles){
   if(p.life<=0)continue;
   p.life-=dt;p.vy-=dt*9;p.x+=p.vx*dt;p.y+=p.vy*dt;p.d+=p.vz*dt;
-  const u=travelPoint(p.d,p.x);tmp.position.set(u.x,p.y,u.z);tmp.scale.setScalar(p.size*clamp(p.life*4));tmp.rotation.set(p.life*5,p.life*9,0);
+  const u=routePoint(p.d,p.x);tmp.position.set(u.x,p.y,u.z);tmp.scale.setScalar(p.size*clamp(p.life*4));tmp.rotation.set(p.life*5,p.life*9,0);
   tmp.updateMatrix();fx.setMatrixAt(index,tmp.matrix);fx.setColorAt(index++,p.c)
  }
  fx.count=index;
@@ -5352,7 +5174,7 @@ function simulate(dt){
  invincible=max(0,invincible-dt);shake=max(0,shake-dt);
  magnetT=max(0,magnetT-dt);doubleT=max(0,doubleT-dt);shoesT=max(0,shoesT-dt);refreshPowerBars();
  slideT=max(0,slideT-dt);slideK+=((slideT>0?1:0)-slideK)*(1-Math.exp(-dt*14));
- const target=(10.6+min(travel*.009,6.8))*diff()[2]*(boardOn?1.1:1)*(slideT>0?1.06:1)*(branch?branch.speedMul:1)*(1-.63*clamp(slow));
+ const target=(10.6+min(travel*.009,6.8))*diff()[2]*(boardOn?1.1:1)*(slideT>0?1.06:1)*(1-.63*clamp(slow));
  speed+=(target-speed)*(1-Math.exp(-dt*6.8));
  travel+=speed*dt*intro;stride+=speed*dt*1.51;
  x+=clamp((lane*LANE-x)*(1-Math.exp(-dt*16)),-dt*15,dt*15);
@@ -5364,28 +5186,6 @@ function simulate(dt){
  }else if((dustTime-=dt)<0&&intro>.65){dustTime=slideT>0?.04:.085;burst(x+sin(stride)*.39,.17,travel-.52,0,slideT>0?4:2)}
  if(floor(travel)!==shown){digits('distance',shown=floor(travel));updateRoute()}
  makeRoadItems();
- for(const b of BRANCHES){
-  const lapBase=floor(travel/LAP)*LAP;
-  let forkT=b.fork+lapBase;if(forkT<travel-60)forkT+=LAP;
-  const mergeT=b.merge+(forkT-b.fork);
-  if(!branch&&mode==='play'){
-   const ahead=forkT-travel;
-   if(ahead>0&&ahead<58&&!forkPrompted.has(b.id+forkT)){
-    forkPrompted.add(b.id+forkT);powerToast(b.tip);
-   }
-   if(ahead>0&&ahead<13&&!forkPrompted.has(b.id+'near'+forkT)){
-    forkPrompted.add(b.id+'near'+forkT);powerToast('靠左道进'+b.name+'，中间/右道走环路');
-   }
-   if(ahead<=0&&ahead>-3&&lane===-1){
-    branch=b;branchMergeT=mergeT;
-    for(let i=stuff.length-1;i>=0;i--)if(stuff[i].d>forkT&&stuff[i].d<=mergeT&&!stuff[i].branch)recycle(i);
-    spawnBranchItems(b,forkT,mergeT);
-    powerToast('走'+b.name+'！'+(b.id==='axis'?'近路，障碍更密':'远路，吃食道具更丰'));
-    tone(659,988,.24,.06,0,'triangle');
-   }
-  }
-  if(branch===b&&travel>=branchMergeT){branch=null;powerToast('汇回校内环路')}
- }
  for(const [at,msg,bonus] of EGG_SPOTS){
   const lapAt=at+floor(travel/LAP)*LAP;
   if(travel>=lapAt&&travel<lapAt+26&&!eggSeen.has(lapAt)){
@@ -5396,7 +5196,6 @@ function simulate(dt){
  for(let i=stuff.length-1;i>=0;i--){
   const o=stuff[i];let gap=o.d-travel;
   if(gap< -11||o.used){recycle(i);continue}
-  if((o.branch||null)!==(branch?branch.id:null)&&gap<70)continue;
   if((o.kind==='fish'||o.kind==='goldfish'||study.includes(o.kind))&&magnetT>0&&gap<15&&gap>-2){
    o.x+=clamp(x-o.x,-dt*12,dt*12);if(gap>1.1)o.d-=dt*8;gap=o.d-travel
   }
@@ -5438,10 +5237,10 @@ function paint(dt){
  const turn=clamp(lane-x/LANE,-1,1);
  const jitter=shake*.091*(mode==='play');
  // 偏航使用跨越当前点的切线加权平均，镜头与猫之间保留弧线内外的微小视差。
- const center=travelPoint(travel),subject=travelPoint(travel,x),follow=8.91+p*(-1.52+3.54*r);
- const yaw=branch?center.a:(headingAt(d-4)+2*center.a+headingAt(d+10))*.25;
- const tailAngle=branch?travelPoint(travel-follow*.43).a:headingAt(d-follow*.43),offset=x*(.42-r*.34)*p+jitter*sin(t*116);
- const bend=branch?(travelPoint(travel+4.4).a-travelPoint(travel-3.6).a)/8:(headingAt(d+4.4)-headingAt(d-3.6))/8;
+ const center=routePoint(d),subject=routePoint(d,x),follow=8.91+p*(-1.52+3.54*r);
+ const yaw=(headingAt(d-4)+2*center.a+headingAt(d+10))*.25;
+ const tailAngle=headingAt(d-follow*.43),offset=x*(.42-r*.34)*p+jitter*sin(t*116);
+ const bend=(headingAt(d+4.4)-headingAt(d-3.6))/8;
  const lean=clamp(bend*speed*speed*.027,-.175,.175)*p*(1-.56*clamp(height*.58));
  camera.fov=55+p*(4+r*14);
  camera.position.set(center.x-sin(tailAngle)*follow+cos(center.a)*offset,
@@ -5523,7 +5322,7 @@ function loop(now){
  }
  paint(dt)
 }
-window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,branch:branch?branch.id:null,stamps:stamps.size,slideT:+slideT.toFixed(2),height:+height.toFixed(2)}),chooseDiff,choosePet,setLane:v=>lane=v,
+window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,stamps:stamps.size,slideT:+slideT.toFixed(2),height:+height.toFixed(2)}),chooseDiff,choosePet,setLane:v=>lane=v,
  activateBoard,goHome,spawn:(kind,dist=2.2)=>take(kind,lane,travel+dist),hitTest:()=>hit({used:false,d:travel}),clearStuff:()=>{while(stuff.length)recycle(stuff.length-1)}};
 $('loading').hidden=true;$('start').hidden=$('hint').hidden=false;$('petPick').hidden=false;$('diffPick').hidden=false;$('collegePick').hidden=false;showPets();showDiff();applyCollege();
 requestAnimationFrame(loop);
