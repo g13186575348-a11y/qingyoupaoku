@@ -3182,7 +3182,8 @@ function loadFish(){
  return Number.isSafeInteger(n)?clamp(n,0,goldGoal):0
 }
 let fishTotal=loadFish(),skinId=readSave(skinKey);
-const canEquip=id=>skinCatalog.some(([s])=>s===id)&&(id!=='gold'||fishTotal>=goldGoal);
+const skinGoal={calico:0,white:100,black:250,orange:500,cow:800,blue:1200,siamese:1800,sakura:2600,gold:5000};
+const canEquip=id=>skinCatalog.some(([s])=>s===id)&&fishTotal>=(skinGoal[id]??0);
 if(!canEquip(skinId))skinId='calico';
 const cachedCats=new Map();
 function getCat(id){
@@ -3299,23 +3300,25 @@ function buildCards(){
  }
 }
 function showSelection(){
- const unlocked=fishTotal>=goldGoal;
+ const nextSkin=skinCatalog.find(([id])=>fishTotal<skinGoal[id]);
+ const unlocked=!nextSkin;
  for(const [id,name] of skinCatalog){
   const btn=skinButtons.get(id),locked=!canEquip(id),chosen=skinId===id;
   if(btn.getAttribute('aria-disabled')!==String(locked)){
-   btn.innerHTML=catIcon(id,locked)+(locked?ico('lock'):'')+'<span>'+name+'</span>'+ico('check');
+   btn.innerHTML=catIcon(id,locked)+(locked?ico('lock'):'')+'<span>'+name+(locked?'<br><small>'+skinGoal[id]+' 条解锁</small>':'')+'</span>'+ico('check');
    btn.setAttribute('aria-disabled',String(locked))
   }
   btn.setAttribute('aria-pressed',String(chosen));
-  btn.setAttribute('aria-label',name+(locked?'，累计收集 50 条小鱼干解锁':''));
+  btn.setAttribute('aria-label',name+(locked?'，累计收集 '+skinGoal[id]+' 条小鱼干解锁':''));
   if(locked)btn.setAttribute('aria-describedby','unlockMeter');
   else btn.removeAttribute('aria-describedby');
   if(chosen)$('previewName').textContent=name
  }
- $('unlockLabel').textContent=unlocked?'金色招财猫已解锁':'招财猫解锁进度';
+ $('unlockLabel').textContent=unlocked?'全部皮肤已解锁':'下一解锁：'+nextSkin[1];
  $('unlockMeter').classList.toggle('full',unlocked);
- $('goldCount').textContent=fishTotal+'/'+goldGoal;
- $('fill').style.width=100*fishTotal/goldGoal+'%';
+ const goal=unlocked?goldGoal:skinGoal[nextSkin[0]];
+ $('goldCount').textContent=fishTotal+'/'+goal;
+ $('fill').style.width=100*min(fishTotal,goal)/goal+'%';
  $('track').setAttribute('aria-valuenow',fishTotal);
  $('track').setAttribute('aria-valuetext','累计收集 '+fishTotal+' / '+goldGoal+' 条小鱼干')
 }
@@ -3323,11 +3326,12 @@ function saveCatch(){
  if(fishTotal===goldGoal)return;
  fishTotal=min(goldGoal,max(fishTotal,loadFish())+1);
  writeSave(fishKey,fishTotal);
- if(fishTotal!==goldGoal)return;
+ const just=skinCatalog.find(([id])=>skinGoal[id]===fishTotal);
+ if(!just)return;
  showSelection();
  $('outfits').classList.add('unseen');
  const toast=$('unlockToast');toast.hidden=false;
- toast.innerHTML=catIcon('gold')+'金色招财猫已解锁！';
+ toast.innerHTML=catIcon(just[0])+just[1]+'已解锁！';
  const anim=toast.animate([{opacity:0,top:'12%'},{opacity:1,top:'15%',offset:.12},{opacity:1,top:'15%',offset:.84},{opacity:0,top:'12%'}],{duration:2860});
  anim.onfinish=()=>toast.hidden=true;
  [659,784,988,1318].forEach((n,i)=>tone(n,n*1.02,.26,.064,.13+i*.088,'triangle'))
