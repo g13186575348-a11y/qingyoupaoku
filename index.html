@@ -51,6 +51,16 @@ h1{position:absolute;top:12%;left:50%;transform:translateX(-50%);margin:0;width:
 #hint i{width:.13em;height:1.3em;background:#744f34;opacity:.44}
 #hint .touch svg{height:1.65em}
 #modal{position:fixed;inset:0;background:#1c122e61;display:grid;place-items:center;z-index:8}
+#menu{position:fixed;inset:0;background:#1c122e61;display:grid;place-items:center;z-index:9}
+#menu[hidden]{display:none}
+#menuBtn{font-size:22px;font-weight:900}
+.menuCol{display:flex;flex-direction:column;gap:10px;width:90%;margin:0 auto}
+.menuCol button{height:52px;font-size:21px;font-weight:900;font-family:inherit;color:var(--ink);cursor:pointer}
+.menuLabel{text-align:left;font-weight:900;margin:16px 5% 7px;opacity:.75}
+.menuRow{display:flex;gap:7px;width:90%;margin:0 auto}
+#menuPet button{font-size:14px}
+.menuRow button{flex:1;height:46px;font-weight:900;font-family:inherit;color:var(--ink);cursor:pointer;font-size:16px;padding:0 2px}
+.menuRow button[aria-pressed=true]:after{background:linear-gradient(#fff5a1,#ffdc43 55%,#ffa31f);box-shadow:inset 0 0 0 3px #ff9b17,inset 0 calc(-1.45*var(--p)) #e07f13}
 .frame{width:min(390px,87vw);text-align:center;padding:28px min(36px,6vw) 34px;--p:4px}
 .frame:after{background:#fff6cf;box-shadow:inset 0 6px #ffffee,inset 0 -8px #e9c091}
 .frame h2{font-size:clamp(28px,4.7vh,45px);margin:0 0 .46em;letter-spacing:.055em;-webkit-text-stroke:.035em}
@@ -315,6 +325,7 @@ body.night #hint i{background:#fff}
     <button id="sound" class="slab iconBtn" aria-label="声音"></button>
     <button id="pause" class="slab iconBtn" aria-label="暂停" hidden><span data-icon="pause"></span></button>
     <button id="homeBtn" class="slab iconBtn" aria-label="返回首页" title="返回首页" hidden><span data-icon="home"></span></button>
+    <button id="menuBtn" class="slab iconBtn" aria-label="菜单" title="菜单" hidden>☰</button>
   </div>
 </div>
 <div id="splash">
@@ -398,6 +409,29 @@ body.night #hint i{background:#fff}
     </div>
     <button id="again" class="slab action"></button>
     <button id="homeModal" class="slab"><span data-icon="home"></span>返回首页</button>
+  </div>
+</div>
+<div id="menu" hidden>
+  <div class="frame" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+    <h2 id="menuTitle">菜单</h2>
+    <div class="menuCol">
+      <button id="menuContinue" type="button" class="slab action" style="margin:0;width:100%">继续游戏</button>
+      <button id="menuRestart" type="button" class="slab">重新开始</button>
+      <button id="menuHome" type="button" class="slab">返回首页</button>
+    </div>
+    <div class="menuLabel">难度</div>
+    <div class="menuRow" id="menuDiff"></div>
+    <div class="menuLabel">角色</div>
+    <div class="menuRow" id="menuPet"></div>
+    <div class="menuLabel">设置</div>
+    <div class="menuRow">
+      <button id="menuSound" type="button" class="slab">声音</button>
+      <button id="menuSeason" type="button" class="slab">季节</button>
+      <button id="menuTime" type="button" class="slab">昼夜</button>
+    </div>
+    <div class="menuCol" style="margin-top:16px">
+      <button id="menuClose" type="button" class="slab">关闭菜单</button>
+    </div>
   </div>
 </div>
 <div id="revive" hidden>
@@ -2147,6 +2181,42 @@ function schoolProps(){
  couple(-7.3,392,0xe8641e,0x7fd0ff);   // 操场边散步
  couple(6.4,702,0x7a4fd0,0xff9db0);    // 公寓门口
  couple(6.2,1118,0x2aa8a0,0xff6b81);   // 喷泉广场
+ // 小绵羊吃草：白毛团身子，头低到草里，几只成群
+ function sheep(x,d,sc=1,headDown=true){
+  const wool=0xfffaf2,wool2=0xf2e8d8,face=0x4a3a32;
+  for(let sx of [-1,1])for(let sz of [-1,1])
+   b(x+sx*.34*sc,.3*sc,d+sz*.5*sc,.17*sc,.6*sc,.17*sc,face);
+  b(x,.92*sc,d,1.15*sc,.85*sc,1.7*sc,wool);
+  b(x,.92*sc,d-.55*sc,1.3*sc,.95*sc,.7*sc,wool2);
+  b(x,.92*sc,d+.55*sc,1.3*sc,.95*sc,.7*sc,wool2);
+  b(x,1.42*sc,d-.3*sc,.8*sc,.35*sc,.8*sc,wool);
+  b(x,1.42*sc,d+.35*sc,.75*sc,.35*sc,.75*sc,wool2);
+  b(x-.55*sc,1.1*sc,d,.3*sc,.55*sc,1.1*sc,wool2);
+  b(x+.55*sc,1.1*sc,d,.3*sc,.55*sc,1.1*sc,wool2);
+  b(x,1.05*sc,d+.98*sc,.4*sc,.45*sc,.3*sc,wool);  // 小尾巴
+  if(headDown){
+   b(x,.62*sc,d-1.02*sc,.42*sc,.55*sc,.5*sc,wool2);   // 脖子斜下去
+   b(x,.3*sc,d-1.32*sc,.44*sc,.42*sc,.55*sc,face);    // 头埋进草里
+   b(x-.34*sc,.48*sc,d-1.2*sc,.28*sc,.14*sc,.34*sc,face);
+   b(x+.34*sc,.48*sc,d-1.2*sc,.28*sc,.14*sc,.34*sc,face);
+   b(x,.56*sc,d-1.28*sc,.5*sc,.24*sc,.5*sc,wool);     // 头顶毛
+  }else{
+   b(x,1.12*sc,d-1.05*sc,.46*sc,.5*sc,.6*sc,face);    // 抬头看人
+   b(x-.38*sc,1.24*sc,d-.95*sc,.3*sc,.15*sc,.36*sc,face);
+   b(x+.38*sc,1.24*sc,d-.95*sc,.3*sc,.15*sc,.36*sc,face);
+   b(x,1.46*sc,d-1.02*sc,.54*sc,.28*sc,.56*sc,wool);
+   b(x-.14*sc,1.16*sc,d-1.37*sc,.1*sc,.12*sc,.05,0xffffff);
+   b(x+.14*sc,1.16*sc,d-1.37*sc,.1*sc,.12*sc,.05,0xffffff);
+  }
+  // 脚边草丛
+  for(let [gx,gd] of [[-.9,-1.5],[.8,-1.6],[0,-1.9],[-1.1,.4],[1.1,.2]])
+   b(x+gx*sc,.16,d+gd*sc,.42,.32,.42,0x58b368);
+ }
+ sheep(-7.6,468);sheep(-9.4,477,1.08);sheep(-6.9,484,.62);  // 湖边草坪一群，带小羊羔
+ sheep(-8.8,493,1,false);                                     // 一只抬头看猫
+ sheep(7.8,378);sheep(9.3,386,.7);                            // 操场边草地
+ sheep(-7.8,732);                                             // 公寓前草坪
+ sheep(-7.2,1092);sheep(-8.9,1101,.66);                       // 喷泉旁
  // 近景：路缘小元素，贴着跑道边一闪而过
  function miniStack(x,d){
   b(x,.22,d,1.15,.44,.9,0xc93a2e);b(x,.62,d,1.02,.38,.8,0x2f66b8);
@@ -3157,7 +3227,7 @@ function showPets(){
  }
 }
 function choosePet(id){
- if(petId===id||mode!=='title')return;
+ if(petId===id||mode==='play')return;
  cat.root.removeFromParent();
  petId=id;writeSave('calico-campus-pet',id);
  cat=getPet();scene.add(cat.root);
@@ -3192,7 +3262,7 @@ function showDiff(){
  }
 }
 function chooseDiff(id){
- if(diffId===id||mode!=='title')return;
+ if(diffId===id||mode==='play')return;
  diffId=id;writeSave('calico-campus-diff',id);showDiff();tap();
  tone(id==='hell'?196:id==='hard'?262:id==='chill'?523:392,id==='hell'?147:id==='hard'?196:id==='chill'?659:523,.16,.05,.05,'triangle')
 }
@@ -3720,9 +3790,9 @@ $('time').onclick=()=>{night=!night;weather();tap()};
 function begin(){
  if(mode==='pause'){
   $('landmark').hidden=gameClock-placeStart>=2.36;$('celebrate').hidden=gameClock-partyStart>2.9;
-  mode='play';$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();tap();return
+  mode='play';$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('menuBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();tap();return
  }
- reset();mode='play';stampStation(0);still.hidden=true;renderer.shadowMap.enabled=!software;solid.needsUpdate=true;if(software){scale=.89;resize()}$('splash').hidden=$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();
+ reset();mode='play';stampStation(0);still.hidden=true;renderer.shadowMap.enabled=!software;solid.needsUpdate=true;if(software){scale=.89;resize()}$('splash').hidden=$('modal').hidden=true;$('pause').hidden=false;$('homeBtn').hidden=false;$('menuBtn').hidden=false;$('boardBtn').hidden=false;updatePowerHud();
  $('hurt').getAnimations().forEach(a=>a.cancel());$('point').getAnimations().forEach(a=>a.cancel());
  initAudio();[523,659,784,1047].forEach((n,i)=>tone(n,n,.18,.055,i*.066,'triangle'));
  powerToast(diffName()+'模式'+(diffId==='chill'?' · 不会输，慢慢逛':diff()[5]>1?' · 分数×'+diff()[5]:''));
@@ -3733,7 +3803,7 @@ function overlay(over){
   if(points>best){best=points;try{localStorage.setItem('calico-campus-high',String(best))}catch{}}
   ;[523,440,392,262].forEach((n,i)=>tone(n,n*.98,.3,.065,i*.136,'triangle'))
  }
- $('pause').hidden=true;$('homeBtn').hidden=true;$('boardBtn').hidden=true;$('modal').hidden=false;$('revive').hidden=true;
+ $('pause').hidden=true;$('homeBtn').hidden=true;$('menuBtn').hidden=true;$('boardBtn').hidden=true;$('modal').hidden=false;$('revive').hidden=true;
  $('lapResult').textContent=laps+' 圈';$('stampResult').textContent=stamps.size+' / '+stations.length+' 章';
  $('cardBox').hidden=!over;if(over)drawCard();
  $('landmark').hidden=true;$('celebrate').hidden=true;
@@ -3746,7 +3816,7 @@ let reviveTimer=0,reviveEnd=0;
 function stopRevive(){if(reviveTimer){clearInterval(reviveTimer);reviveTimer=0}}
 function showRevive(){
  mode='revive';gesture=null;
- $('pause').hidden=true;$('homeBtn').hidden=true;$('boardBtn').hidden=true;
+ $('pause').hidden=true;$('homeBtn').hidden=true;$('menuBtn').hidden=true;$('boardBtn').hidden=true;
  $('landmark').hidden=true;$('celebrate').hidden=true;
  const btn=$('reviveBtn');
  btn.innerHTML=ico('key')+'用钥匙复活 ×'+keys;
@@ -3770,7 +3840,7 @@ function reviveUse(){
  lives=1;invincible=2;slow=0;speed=max(speed,7);height=vy=0;shake=0;
  for(const o of stuff)if(obstacles.includes(o.kind)&&o.d>travel-2&&o.d<travel+18)o.used=true;
  $('revive').hidden=true;mode='play';
- $('pause').hidden=false;$('homeBtn').hidden=false;$('boardBtn').hidden=false;
+ $('pause').hidden=false;$('homeBtn').hidden=false;$('menuBtn').hidden=false;$('boardBtn').hidden=false;
  updateStats();updatePowerHud();powerToast('复活！继续跑');
  [523,659,784,1047].forEach((n,i)=>tone(n,n,.2,.06,i*.07,'triangle'));burst(x,1,travel,1,22)
 }
@@ -3867,12 +3937,54 @@ $('cardShare').onclick=async()=>{
 };
 updateKeyBadge();updateStampBadge();
 $('start').onclick=$('again').onclick=begin;
+let menuWasPlay=false;
+function refreshMenu(){
+ for(const b of $('menuDiff').children)b.setAttribute('aria-pressed',String(b.dataset.diff===diffId));
+ for(const b of $('menuPet').children)b.setAttribute('aria-pressed',String(b.dataset.pet===petId));
+ $('menuSound').textContent='声音：'+(soundOn?'开':'关');
+ $('menuSeason').textContent=['春季','夏季','秋季','冬季'][season];
+ $('menuTime').textContent=night?'夜晚':'白天';
+ $('menuContinue').textContent=menuWasPlay?'继续游戏':'开始游戏';
+}
+for(const [id,name] of diffCatalog){
+ const b=document.createElement('button');
+ b.type='button';b.className='slab';b.dataset.diff=id;b.textContent=name;
+ b.onclick=()=>{chooseDiff(id);maxLives=diff()[4];lives=min(max(lives,1),maxLives);updateStats();refreshMenu()};
+ $('menuDiff').append(b);
+}
+for(const [id,name] of petCatalog){
+ const b=document.createElement('button');
+ b.type='button';b.className='slab';b.dataset.pet=id;b.textContent=name;
+ b.onclick=()=>{choosePet(id);refreshMenu()};
+ $('menuPet').append(b);
+}
+function openMenu(){
+ if(mode==='revive'||mode==='over')return;
+ menuWasPlay=mode==='play'||mode==='pause';
+ if(mode==='play')mode='pause';
+ gesture=null;refreshMenu();$('menu').hidden=false;tap();
+}
+function closeMenu(resume=true){
+ $('menu').hidden=true;
+ if(resume&&menuWasPlay&&mode==='pause'){mode='play';$('pause').hidden=false;$('homeBtn').hidden=false;$('menuBtn').hidden=false;$('boardBtn').hidden=false}
+}
+$('menuBtn').onclick=openMenu;
+$('menuClose').onclick=()=>closeMenu(true);
+$('menuContinue').onclick=()=>{
+ if(menuWasPlay){closeMenu(true)}
+ else{$('menu').hidden=true;begin()}
+};
+$('menuRestart').onclick=()=>{$('menu').hidden=true;mode='title';begin()};
+$('menuHome').onclick=()=>{$('menu').hidden=true;goHome()};
+$('menuSound').onclick=()=>{$('sound').click();refreshMenu()};
+$('menuSeason').onclick=()=>{$('season').click();refreshMenu()};
+$('menuTime').onclick=()=>{$('time').click();refreshMenu()};
 $('pause').onclick=()=>{if(mode==='play')overlay(false)};
 function goHome(){
  if(mode==='title')return;
  stopRevive();$('revive').hidden=true;
  reset();mode='title';gesture=null;
- $('modal').hidden=true;$('pause').hidden=true;$('homeBtn').hidden=true;$('boardBtn').hidden=true;
+ $('modal').hidden=true;$('pause').hidden=true;$('homeBtn').hidden=true;$('menuBtn').hidden=true;$('boardBtn').hidden=true;
  $('landmark').hidden=true;$('celebrate').hidden=true;$('routePanel').hidden=true;$('powerToast').hidden=true;
  $('splash').hidden=false;$('start').hidden=false;$('hint').hidden=false;$('loading').hidden=true;
  still.hidden=false;stillDirty=true;updatePowerHud();tap()
