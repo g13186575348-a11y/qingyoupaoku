@@ -367,7 +367,7 @@ body.night #hint i{background:#fff}
   <div id="diffPick" hidden role="group" aria-label="选择难度"></div>
   <div id="hint" hidden>
     <span class="kb"><kbd><span data-icon="left"></span></kbd><kbd><span data-icon="right"></span></kbd> / <kbd>A</kbd><kbd>D</kbd><b>变道</b></span>
-    <i></i><span class="kb"><kbd>空格</kbd><b>跳跃</b></span><i></i>
+    <i></i><span class="kb"><kbd>空格</kbd><b>跳跃</b></span><i></i><span class="kb"><kbd>↓</kbd><b>滑铲</b></span><i></i>
     <span class="touch"><span data-icon="hand"></span><b id="swipeText">触屏滑动</b></span>
   </div>
   <div id="loading" role="status">正在加载校园…</div>
@@ -1504,13 +1504,22 @@ function pixLabel(add,text,cx,cy,z,s,color){
 }
 function collegeObstacle(kind,add,box){
  const T=COLLEGE_THEMES[builtCollege]||COLLEGE_THEMES['信息学院'];
- const slot={barrier:0,crate:1,puddle:2,homework:3,backpack:4,bookwall:0}[kind];
+ const slot={barrier:0,crate:1,puddle:2,homework:3,backpack:4,bookwall:0,beam:0}[kind];
  const prop=T.props[slot];
  const sy=kind==='puddle'?.3:kind==='bookwall'?2.05:1;
  const A=(x,y,z,w,h,l,c)=>add(x,y*sy,z,w,h*sy,l,c);
  const Bx=(w,h,l,c,y=0,z=0)=>A(0,h/2+y,z,w,h,l,c);
  const L=(text,y=.62,z=.62,s=.11,c=0xffffff)=>pixLabel(A,text,0,y,z,s,c);
  const ball=(y,r,c1,c2)=>{A(0,y,0,r*2,r*2,r*2,c1);A(0,y,0,r*2.08,r*.36,r*2.08,c2);A(0,y,0,r*.36,r*2.08,r*2.08,c2)};
+ if(kind==='beam'){
+  // 高空横杆：站着/跳起来撞，滑铲从下面钻过去，也可变道躲
+  for(const s of [-1,1]){A(s*1.3,1.02,0,.24,2.04,.24,0x475569);A(s*1.3,.14,0,.62,.28,.9,0x334155);A(s*1.3,2.16,0,.34,.24,.34,T.accent)}
+  A(0,1.66,0,2.84,.36,.3,T.main);
+  for(let i=0;i<5;i++)A(-1.12+i*.56,1.66,.17,.3,.36,.06,i%2?0xffffff:T.accent);
+  A(0,1.32,0,1.15,.32,.12,T.deep);
+  pixLabel(A,'DOWN',0,1.32,.2,.09,0xffffff);
+  return;
+ }
  const O={
   bug(){Bx(1.9,1.7,1.3,0x58b368,.05);A(-.42,1.25,.68,.32,.32,.08,0xffffff);A(.42,1.25,.68,.32,.32,.08,0xffffff);
    A(-.42,1.25,.74,.15,.15,.06,0x1c2733);A(.42,1.25,.74,.15,.15,.06,0x1c2733);
@@ -4534,7 +4543,7 @@ window.addEventListener('resize',resizeDisplay);
 const shade=blob(2.84,3.75,.73,0x572f29);
 scene.add(cat.root,shade);
 const pawLight=new THREE.PointLight(0xffdbad,0,8,1.7);scene.add(pawLight);
-const models={},pools={},obstacles=['barrier','crate','puddle','homework','backpack','bookwall'],study=['book','pencil','apple'];
+const models={},pools={},obstacles=['barrier','crate','puddle','homework','backpack','bookwall','beam'],study=['book','pencil','apple'];
 const powers=['board','magnet','double','shield','shoes','key'];
 const kinds=['fish','goldfish',...study,...obstacles,...powers],propMatrix=new THREE.Matrix4();
 for(const k of kinds){models[k]=model(k);pools[k]=[]}
@@ -4846,6 +4855,7 @@ function stampStation(index){
  }else powerToast(name+' 打卡！集章 '+stamps.size+'/'+curMap().stamps.length)
 }
 let mode='title',intro=0,shake=0,jumpBuffer=0,best=0,shown=-1,gameClock=0;
+let slideT=0,slideK=0,slidePend=false,beamToastShown=false;
 try{best=Number(localStorage.getItem('calico-campus-high'))||0}catch{}
 function setupMapItems(){
  const m=curMap();
@@ -4861,7 +4871,7 @@ function reset(){
  while(stuff.length)recycle(stuff.length-1);
  travel=lane=x=height=vy=points=speed=invincible=slow=elapsed=stride=intro=shake=jumpBuffer=gameClock=0;
  totalDist=0;travel=curMap().start;
- branch=null;branchMergeT=0;forkPrompted.clear();lives=maxLives=diff()[4];shown=-1;boards=3;boardOn=false;chillToastShown=false;magnetT=doubleT=shoesT=0;shieldOn=false;fishRun=studyRun=streak=0;studyToastShown=wallToastShown=false;eggSeen.clear();stamps.clear();stampFull=false;updateStampBadge();updateKeyBadge();newRoute();nextRow=mapId==='west'?884:29;rowIndex=0;
+ branch=null;branchMergeT=0;forkPrompted.clear();lives=maxLives=diff()[4];shown=-1;boards=3;boardOn=false;chillToastShown=false;magnetT=doubleT=shoesT=0;shieldOn=false;fishRun=studyRun=streak=0;studyToastShown=wallToastShown=beamToastShown=false;slideT=slideK=0;slidePend=false;eggSeen.clear();stamps.clear();stampFull=false;updateStampBadge();updateKeyBadge();newRoute();nextRow=mapId==='west'?884:29;rowIndex=0;
  if(mapId!=='stadium'&&mapId!=='west'){take('fish',0,7);take('fish',-.6,10.6,.85);take('fish',.5,14.2);take('fish',0,17.9);take('fish',-1,22.45,.85)}
  setupMapItems();updateStats();
  for(let p of particles)p.life=0;
@@ -5221,11 +5231,16 @@ function move(dir){
  if(mode!=='play')return;
  lane=clamp(lane+dir,-1,1)
 }
-function jump(){if(mode==='play')jumpBuffer=.14}
+function jump(){if(mode==='play'){jumpBuffer=.14;slideT=0;slidePend=false}}
+function slide(){
+ if(mode!=='play')return;
+ if(height>0){vy=min(vy,-16);slidePend=true}
+ else{slideT=.7;tone(220,140,.16,.045,0,'triangle')}
+}
 addEventListener('keydown',e=>{
  if(closet.open||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.code;
- if(['Space','ArrowLeft','ArrowRight','ArrowUp','KeyA','KeyD','Escape','KeyP','Enter'].includes(k))e.preventDefault();
+ if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyS','Escape','KeyP','Enter'].includes(k))e.preventDefault();
  if(e.repeat)return;
  if(k==='Enter'&&document.activeElement.tagName==='BUTTON'&&document.activeElement.getClientRects().length){document.activeElement.click();return}
  if(mode==='revive'){
@@ -5239,6 +5254,7 @@ addEventListener('keydown',e=>{
  if(k==='KeyA'||k==='ArrowLeft')move(-1);
  if(k==='KeyD'||k==='ArrowRight')move(1);
  if(k==='Space'||k==='ArrowUp')jump();
+ if(k==='ArrowDown'||k==='KeyS')slide();
  if(k==='KeyP'||k==='Escape')overlay(false);
  if(k==='KeyB')activateBoard()
 });
@@ -5252,7 +5268,7 @@ function swipe(e){
  if(!gesture||gesture.id!==e.pointerId)return;
  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
  if(max(abs(dx),abs(dy))<clamp(innerWidth*.05,19,43))return;
- if(abs(dx)>abs(dy))move(Math.sign(dx));else if(dy<0)jump();
+ if(abs(dx)>abs(dy))move(Math.sign(dx));else if(dy<0)jump();else slide();
  gesture=null
 }
 canvas.addEventListener('pointermove',swipe);
@@ -5416,7 +5432,8 @@ function simulate(dt){
  elapsed+=dt;gameClock+=dt;intro=smooth(min(1,elapsed/.74));slow=max(0,slow-dt);
  invincible=max(0,invincible-dt);shake=max(0,shake-dt);
  magnetT=max(0,magnetT-dt);doubleT=max(0,doubleT-dt);shoesT=max(0,shoesT-dt);refreshPowerBars();
- const target=(10.6+min(travel*.009,6.8))*diff()[2]*(boardOn?1.1:1)*(branch?branch.speedMul:1)*(1-.63*clamp(slow));
+ slideT=max(0,slideT-dt);slideK+=((slideT>0?1:0)-slideK)*(1-Math.exp(-dt*14));
+ const target=(10.6+min(travel*.009,6.8))*diff()[2]*(boardOn?1.1:1)*(slideT>0?1.06:1)*(branch?branch.speedMul:1)*(1-.63*clamp(slow));
  speed+=(target-speed)*(1-Math.exp(-dt*6.8));
  travel+=speed*dt*intro;stride+=speed*dt*1.51;
  x+=clamp((lane*LANE-x)*(1-Math.exp(-dt*16)),-dt*15,dt*15);
@@ -5424,8 +5441,8 @@ function simulate(dt){
  jumpBuffer-=dt;
  if(height>0||vy>0){
   height+=vy*dt-13*dt*dt;vy-=26*dt;
-  if(height<=0){vy=height=0;burst(x,.12,travel,0,9)}
- }else if((dustTime-=dt)<0&&intro>.65){dustTime=.085;burst(x+sin(stride)*.39,.17,travel-.52,0,2)}
+  if(height<=0){vy=height=0;burst(x,.12,travel,0,9);if(slidePend){slidePend=false;slideT=.7;tone(220,140,.16,.045,0,'triangle')}}
+ }else if((dustTime-=dt)<0&&intro>.65){dustTime=slideT>0?.04:.085;burst(x+sin(stride)*.39,.17,travel-.52,0,slideT>0?4:2)}
  if(mapId!=='ring'&&travel>=curMap().end){
   const m=curMap();laps++;totalDist+=m.end-m.start;travel=m.start+(travel-m.end);
   while(stuff.length)recycle(stuff.length-1);
@@ -5476,6 +5493,9 @@ function simulate(dt){
   if((o.kind==='fish'||o.kind==='goldfish'||study.includes(o.kind))&&magnetT>0&&gap<15&&gap>-2){
    o.x+=clamp(x-o.x,-dt*12,dt*12);if(gap>1.1)o.d-=dt*8;gap=o.d-travel
   }
+  if(o.kind==='beam'&&!beamToastShown&&gap<36&&gap>4){
+   beamToastShown=true;powerToast('前面有横杆，下滑滑铲钻过去！')
+  }
   if(o.kind==='bookwall'&&!wallToastShown&&gap<36&&gap>4){
    wallToastShown=true;powerToast('前面是高件'+((COLLEGE_THEMES[builtCollege]||{}).words||['书墙'])[0]+'，跳不过去，快换道！')
   }
@@ -5485,7 +5505,7 @@ function simulate(dt){
    if(abs(gap)<.85&&dx<.99&&abs(height+.87-(o.alt+1.03))<1.48)collect(o)
   }else if(powers.includes(o.kind)){
    if(abs(gap)<.95&&dx<1.15&&height<1.7)collectPower(o)
-  }else if(invincible<=0&&dx<(o.kind==='crate'?1.08:1.25)&&abs(gap)<(o.kind==='puddle'?.86:.56)&&height<(o.kind==='puddle'?.15:o.kind==='bookwall'?3.4:1.08)){
+  }else if(invincible<=0&&dx<(o.kind==='crate'?1.08:1.25)&&abs(gap)<(o.kind==='puddle'?.86:.56)&&(o.kind==='beam'?(slideT<=0&&height<1.95):height<(o.kind==='puddle'?.15:o.kind==='bookwall'?3.4:1.08))){
    hit(o);if(!lives)break
   }
  }
@@ -5497,7 +5517,7 @@ function resize(){
  const px=min(devicePixelRatio||1,1.6,Math.sqrt((software&&mode!=='title'?820000:2220000)/(w*h)));
  renderer.setPixelRatio(px*scale);renderer.setSize(w,h,false);
  camera.aspect=ratio;camera.updateProjectionMatrix();
- $('swipeText').textContent=w<=650&&h>w?'左右滑动变道 · 上滑跳跃':'触屏滑动'
+ $('swipeText').textContent=w<=650&&h>w?'左右变道 · 上滑跳 · 下滑铲':'触屏滑动'
 }
 addEventListener('resize',resize);resize();
 // 固定镜头下先缓存校园底图，后续只画呼吸、眨眼、摇尾和季节粒子。
@@ -5529,7 +5549,9 @@ function paint(dt){
  if(boardMesh.visible){boardMesh.position.set(subject.x,.02+height,subject.z);boardMesh.rotation.set(0,-center.a,-turn*.08)}
  shieldMesh.visible=shieldOn&&mode!=='title';
  if(shieldMesh.visible)shieldMesh.position.set(subject.x,1+height,subject.z);
- cat.root.rotation.set(0,.45+(PI-.45)*p-center.a-.24*turn,lean,'YXZ');
+ const sk=mode==='play'?slideK:0;
+ cat.root.scale.set(1,1-.42*sk,1+.2*sk);
+ cat.root.rotation.set(-.34*sk,.45+(PI-.45)*p-center.a-.24*turn,lean,'YXZ');
  cat.root.visible=mode!=='play'||invincible<=0||floor(invincible*10)%3!==1;
  cat.pose(t,stride,p,clamp(height/1.82),turn);
  shade.position.set(subject.x,.062,subject.z);shade.rotation.z=cat.root.rotation.y;
@@ -5594,8 +5616,8 @@ function loop(now){
  }
  paint(dt)
 }
-window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,branch:branch?branch.id:null,stamps:stamps.size,map:mapId,laps,dist:Math.floor(totalDist+travel-curMap().start)}),chooseDiff,choosePet,chooseMap:id=>setMap(id),setLane:v=>lane=v,
- activateBoard,goHome,spawn:kind=>take(kind,lane,travel+2.2),hitTest:()=>hit({used:false,d:travel})};
+window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,branch:branch?branch.id:null,stamps:stamps.size,map:mapId,laps,slideT:+slideT.toFixed(2),height:+height.toFixed(2),dist:Math.floor(totalDist+travel-curMap().start)}),chooseDiff,choosePet,chooseMap:id=>setMap(id),setLane:v=>lane=v,
+ activateBoard,goHome,spawn:(kind,dist=2.2)=>take(kind,lane,travel+dist),hitTest:()=>hit({used:false,d:travel}),clearStuff:()=>{while(stuff.length)recycle(stuff.length-1)}};
 $('loading').hidden=true;$('start').hidden=$('hint').hidden=false;$('petPick').hidden=false;$('diffPick').hidden=false;$('collegePick').hidden=false;$('mapPick').hidden=false;showPets();showDiff();applyCollege();
 requestAnimationFrame(loop);
 }
