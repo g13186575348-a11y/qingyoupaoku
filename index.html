@@ -54,7 +54,7 @@ h1{position:absolute;top:12%;left:50%;transform:translateX(-50%);margin:0;width:
 #menu{position:fixed;inset:0;background:#1c122e61;display:grid;place-items:center;z-index:9}
 #menu[hidden]{display:none}
 #menuBtn{font-size:22px;font-weight:900}
-#editionBadge{position:absolute;top:36%;left:50%;transform:translateX(-50%);padding:.35em 1em;font-weight:900;font-size:clamp(14px,2.6vw,20px);color:#0b3b5e;--paper:#bfe8ff;white-space:nowrap;z-index:3}
+#editionBadge{position:absolute;top:36%;left:50%;transform:translateX(-50%);padding:.3em .7em;font-weight:900;font-size:clamp(12px,2.2vw,16px);color:#0b3b5e;--paper:#bfe8ff;white-space:nowrap;z-index:3}
 #routeLine{position:absolute;top:calc(36% + 2.6em);left:50%;transform:translateX(-50%);padding:.22em .9em;font-weight:800;font-size:clamp(12px,2.2vw,16px);color:#5a3a12;--paper:#fff3c4;white-space:nowrap;z-index:3}
 @media(max-aspect-ratio:1/1){#routeLine{top:calc(37.5% + 2.6em)}}
 @media(max-aspect-ratio:1/1){#editionBadge{top:37.5%}}
@@ -959,7 +959,7 @@ function buildCollege(name){
  clearCollege();builtCollege=name;
  const B=cblock,S=csign,wood=0x9a6130;
  const label=(text,x,d)=>{B(x,.52,d-1.06,2.85,.78,.14,T.deep);S(text,x,.52,d-1.15,2.7,.66,0,T.ink,T.bg)};
- const board=(text,x,d,y=2.6,w=3.4)=>{B(x,1.05,d,.18,2.1,.18,0x475569);B(x,y,d,w,1.05,.16,T.deep);S(text,x,y,d-.12,w-.2,.9,0,T.ink,T.bg)};
+ const board=(text,x,d,y=2.6,w=2.6)=>{B(x,.95,d,.16,1.9,.16,0x475569);B(x,y,d,w,.8,.14,T.deep);S(text,x,y,d-.12,w-.2,.66,0,T.ink,T.bg)};
  const person=(x,d,shirt,pants,pose='stand',cap=0)=>{
   const skin=0xf2c49b,hair=0x2b2320;
   if(pose==='run'){B(x-.15,.42,d+.28,.22,.84,.24,pants);B(x+.15,.42,d-.28,.22,.84,.24,pants);
@@ -1314,9 +1314,9 @@ function buildCollege(name){
    S(text,x,3.6,d,2.3,.85,x<0?PI/2:-PI/2,T.ink,T.bg)},
   student(x,d,k){const cols=[0xff9db0,0x7fd0ff,0xfff3b0,0x95e06c,0xffc93c];
    person(x,d,cols[k%5],0x2f3a5c,k%3===0?'book':k%3===1?'bag':'up',k%4===0?T.main:0)},
-  guide2(x,d,text){board(text,x,d,2.5,3.1)},
-  motto(x,d,text){B(x,2.3,d,3.3,2.2,.3,T.deep);S(text,x,2.65,d-.2,3.0,.8,0,T.ink,T.bg);
-   S(name,x,1.7,d-.2,2.6,.62,0,T.ink,T.bg);
+  guide2(x,d,text){board(text,x,d,2.35,2.4)},
+  motto(x,d,text){B(x,2.15,d,2.7,1.9,.26,T.deep);S(text,x,2.5,d-.2,2.4,.68,0,T.ink,T.bg);
+   S(T.short,x,1.62,d-.2,1.8,.55,0,T.ink,T.bg);
    B(x-1.2,.55,d,.24,1.15,.24,wood);B(x+1.2,.55,d,.24,1.15,.24,wood)}
  };
  // 主题站：每 40 米一组核心/主题道具，左右交替；对面放学院词牌或人物
@@ -1325,14 +1325,14 @@ function buildCollege(name){
   P[prop](x,d);
   const ox=-side*6.9,od=d+17;
   if(k%3===2)person(ox,od,[0xff9db0,0x7fd0ff,0xfff3b0][k%3],0x2f3a5c,k%2?'book':'bag');
-  else board(T.words[(k+3)%8],ox,od,2.55,3.2);
+  else board(T.words[(k+3)%8],ox,od,2.4,2.5);
  }
  // 学院横幅拱门：每 240 米一道
  for(let k=0;k<5;k++){
   const d=126+k*240;
   for(const s of [-1,1]){B(s*5.4,3.2,d,.3,6.4,.3,T.deep);B(s*5.4,6.6,d,.6,.35,.6,T.accent)}
-  B(0,5.8,d,11.2,1.45,.2,T.main);
-  S(name+' · '+T.slogan,0,5.8,d-.14,10.8,1.25,0,T.ink,T.bg);
+  B(0,5.8,d,8.6,1,.16,T.main);
+  S(T.short+'学院',0,5.8,d-.14,8.2,.86,0,T.ink,T.bg);
  }
  // 路灯旗：每 60 米学院色竖旗
  for(let k=0;k<20;k++){
@@ -1342,8 +1342,8 @@ function buildCollege(name){
   S(T.short,x,3.9,d,2.1,.8,side<0?PI/2:-PI/2,T.ink,T.bg);
  }
  // 通用学校元素：每 30 米一件
- const guideTexts=['图书馆','学生食堂','学生公寓','田径场','教学楼','实训楼','校医院','校园超市','礼仪广场','喷泉广场'];
- const mottoTexts=['厚德博学','知行合一','好好学习','天天向上','强身健体','阳光体育','读书破万卷','下笔如有神'];
+ const guideTexts=['图书馆','食堂','公寓','田径场','教学楼','实训楼','校医院','超市','礼仪','喷泉'];
+ const mottoTexts=['厚德博学','知行合一','好好学习','天天向上','强身健体','阳光体育','读书','下笔'];
  const generic=['bench','bin','bike','locker','water','poster','student','guide2','motto','student'];
  for(let k=0;k<40;k++){
   const d=24+k*30,side=k%2?1:-1,x=side*6.45,kind=generic[k%10];
@@ -2875,13 +2875,13 @@ function schoolProps(){
  const wood=0x9a6130;
  // 迎新横幅拱门（校门内）
  for(const s of [-1,1]){b(s*5.4,3.2,15,.28,6.4,.28,wood);b(s*5.4,6.55,15,.55,.3,.55,0xffc93c)}
- b(0,5.75,15,11,1.35,.18,0xc93a2e);
- sign('青岛幼师 · 欢迎新同学',0,5.75,14.88,10.5,1.15,0,'#fff3c4','#c93a2e');
+ b(0,5.75,15,8.6,1,.16,0xc93a2e);
+ sign('欢迎新同学',0,5.75,14.88,8.2,.86,0,'#fff3c4','#c93a2e');
  // 校园公告宣传栏（图书馆前，路边）
  b(-7.4,1.9,68,.25,2.6,5.4,0x2e6b4f);
  b(-7.4,3.32,68,.45,.22,5.8,wood);
  for(const v of [-2.5,2.5])b(-7.4,.55,68+v,.32,1.1,.32,wood);
- sign('校园公告',-7.22,2.95,68,4.4,.75,PI/2,'#fff3c4','#1f4d38');
+ sign('公告',-7.22,2.95,68,2.6,.62,PI/2,'#fff3c4','#1f4d38');
  const papers=[0xffffff,0xffe9a8,0xffc7d1,0xbfe3ff,0xd8f3c5,0xffffff,0xffe9a8,0xffc7d1];
  papers.forEach((c,i)=>b(-7.24,2.15-(i>>2)*.95,66.35+(i%4)*1.1,.07,.8,.92,c));
  // 巨型铅笔+课本
@@ -2897,7 +2897,7 @@ function schoolProps(){
  // 黑板+课桌椅+苹果
  b(-7.5,2.25,800,.25,2.9,6.2,0x24513f);
  b(-7.5,3.82,800,.4,.24,6.5,wood);b(-7.5,.68,800,.4,.24,6.5,wood);
- sign('好好学习 天天向上',-7.32,2.55,800,5.5,1.15,PI/2,'#ffffff','#24513f');
+ sign('好好学习',-7.32,2.55,800,3.4,.8,PI/2,'#ffffff','#24513f');
  b(-6.4,.78,798.6,1.7,.18,2.3,0xc98d4e);
  for(const u of [-.7,.7])for(const v of [-.95,.95])b(-6.4+u,.36,798.6+v,.14,.72,.14,0x6b4a2a);
  b(-6.4,.95,798.2,.85,.16,1.1,0xc93a2e);
@@ -2923,7 +2923,7 @@ function schoolProps(){
  for(let r=0;r<4;r++)for(let c=0;c<6;c++)
   b(-7.62,.55+r*.68,662.35+c*1.06,.09,.56,.92,(r+c)%3?0x27b578:0x178a58);
  b(-7.6,1.85,665,.1,1.15,1.3,0x22303c);
- sign('快递驿站',-7.58,3.72,665,4.4,.82,PI/2,'#ffffff','#147a4d');
+ sign('快递',-7.58,3.72,665,2.6,.62,PI/2,'#ffffff','#147a4d');
  // 校车（停在公寓区路边）
  b(-8.6,1.8,685,3.1,2.75,9.2,0xffc93c);
  b(-8.6,3.35,685,2.9,.4,8.8,0xffffff);
@@ -2946,7 +2946,7 @@ function schoolProps(){
   b(-8.1,1.95,582.4+i*1.75,.85,.42,.85,[0xe83a30,0xffc93c,0x58b368,0xff9db0][i]);
   b(-8.1,2.42,582.4+i*1.75,.16,.5,.16,0xffffff);
  }
- sign('学生食堂',-7.9,4.25,585,5.2,1.02,PI/2,'#fff3c4','#c93a2e');
+ sign('食堂',-7.9,4.25,585,2.8,.7,PI/2,'#fff3c4','#c93a2e');
  for(const v of [-2.8,2.8]){
   b(-6.9,.72,585+v,1.5,.16,1.5,0xffffff);
   b(-6.9,.34,585+v,.22,.68,.22,steel);
@@ -3093,74 +3093,74 @@ function schoolProps(){
  b(-15,4.3,1060,.55,5,4.6,0xc93a2e);
  b(-14.65,4.3,1060,.3,4.1,3.7,0xffd94d);
  b(-14.45,4.3,1060,.25,2.9,2.5,0xc93a2e);
- sign('青岛幼师',-14.2,7.5,1060,6,1.15,PI/2,'#fff3c4','#c93a2e');
+ sign('青幼',-14.2,7.5,1060,3.4,.95,PI/2,'#fff3c4','#c93a2e');
  // 路边导览立牌：正对跑来的方向，提前能看清每个学校元素在哪
  function guide(x,d,text,col,bg){
-  b(x,1.05,d,.18,2.1,.18,steel);
-  b(x,2.6,d,3.15,1.05,.16,col);
-  sign(text,x,2.6,d-.12,2.95,.88,0,'#ffffff',bg);
+  b(x,.95,d,.16,1.9,.16,steel);
+  b(x,2.3,d,2.3,.8,.14,col);
+  sign(text,x,2.3,d-.12,2.15,.66,0,'#ffffff',bg);
  }
- guide(-6.3,60,'校园公告',0x1f4d38,'#1f4d38');
+ guide(-6.3,60,'公告',0x1f4d38,'#1f4d38');
  guide(-6.3,86,'读书角',0x2f66b8,'#2f66b8');
  guide(-6.3,792,'黑板报',0x24513f,'#24513f');
  guide(6.3,324,'篮球场',0xe8641e,'#e8641e');
- guide(-6.3,657,'快递驿站',0x147a4d,'#147a4d');
+ guide(-6.3,657,'快递',0x147a4d,'#147a4d');
  guide(-6.3,676,'校车站',0xe8a91c,'#e8a91c');
- guide(-6.3,576,'学生食堂',0xc93a2e,'#c93a2e');
+ guide(-6.3,576,'食堂',0xc93a2e,'#c93a2e');
  // 两道标语拱门
  function arch(d,text,col,bg){
   for(const s of [-1,1]){b(s*5.4,3.2,d,.28,6.4,.28,wood);b(s*5.4,6.55,d,.55,.3,.55,0xffc93c)}
-  b(0,5.75,d,11,1.35,.18,col);
-  sign(text,0,5.75,d-.12,10.5,1.15,0,'#fff3c4',bg);
+  b(0,5.75,d,8.6,1,.16,col);
+  sign(text,0,5.75,d-.12,8.2,.86,0,'#fff3c4',bg);
  }
- arch(300,'强身健体 · 阳光体育',0x2f66b8,'#2f66b8');
- arch(1090,'好好学习 · 天天向上',0x1f4d38,'#1f4d38');
+ arch(300,'强身健体',0x2f66b8,'#2f66b8');
+ arch(1090,'好好学习',0x1f4d38,'#1f4d38');
  // —— 青岛幼儿师范成分加密：校名石/学前教育/幼师技能，沿路线分布 ——
  // 校名石（图书馆对面）
  b(7.6,.8,40,1.6,1.6,5.6,0xd8c9a8);b(7.6,1.85,40,1.3,.5,5.2,0xc9b48c);
- sign('青岛幼儿师范',6.72,1.05,40,4.6,.95,-PI/2,'#7a4a12','#f2e3c8');
- guide(6.3,34,'青幼校名石',0xc93a2e,'#c93a2e');
+ sign('青幼',6.72,1.05,40,2.2,.7,-PI/2,'#7a4a12','#f2e3c8');
+ guide(6.3,34,'校名石',0xc93a2e,'#c93a2e');
  // 儿童画墙（彩色画纸贴满）
  b(-7.4,1.9,120,.25,2.8,6,0xfff3dd);b(-7.4,3.45,120,.45,.22,6.4,wood);
- sign('儿童画墙',-7.22,3.05,120,4.2,.7,PI/2,'#ffffff','#e8641e');
+ sign('画墙',-7.22,3.05,120,2.4,.62,PI/2,'#ffffff','#e8641e');
  [0xff9db0,0x7fd0ff,0xfff3b0,0xd8f3c5,0xffc7d1,0xbfe3ff,0xffe9a8,0xd8f3c5].forEach((c,i)=>
   b(-7.24,2.15-(i>>2)*1,117.9+(i%4)*1.4,.07,.85,1.2,c));
- guide(-6.3,112,'儿童画墙',0xe8641e,'#e8641e');
+ guide(-6.3,112,'画墙',0xe8641e,'#e8641e');
  // 手工作品展（长桌+彩色手工作品）
  b(7.2,.75,180,1.8,.16,6,wood);
  for(const v of [-2.6,2.6])b(7.2,.36,180+v,1.5,.72,.18,0x6b4a2a);
  [0xe83a30,0xffc93c,0x58b368,0xff9db0,0x7a4fd0,0x2aa8a0].forEach((c,i)=>{
   b(7.2,1.12,177.6+i*.95,.72,.58,.72,c);b(7.2,1.55,177.6+i*.95,.3,.3,.3,0xffffff)});
- sign('手工作品展',6.55,2.5,180,4.4,.78,-PI/2,'#ffffff','#7a4fd0');
- guide(6.3,172,'手工作品展',0x7a4fd0,'#7a4fd0');
+ sign('手工展',6.55,2.5,180,2.8,.66,-PI/2,'#ffffff','#7a4fd0');
+ guide(6.3,172,'手工展',0x7a4fd0,'#7a4fd0');
  // 学前教育积木乐园（大积木+小木马）
  [[-7.4,238,0xe83a30],[-7.4,240.2,0x2f66b8],[-7.4,239.1,0xffc93c]].forEach(([x,d,c],i)=>
   b(x,.75+i*1.05,d,1.9,1.05,1.9,c));
  b(-8.9,.55,243.4,1.5,.5,.6,0xc98d4e);b(-8.9,1.05,242.9,.55,.75,.5,0xe8c493);
  b(-8.9,.32,243.4,.16,.5,1.7,0x9a6130);b(-8.9,1.45,242.75,.4,.35,.4,0x8a5a3a);
- sign('学前教育 · 积木乐园',-6.9,3.9,240,5.6,.85,PI/2,'#ffffff','#e83a30');
- guide(-6.3,231,'积木乐园',0xe83a30,'#e83a30');
+ sign('积木园',-6.9,3.9,240,2.6,.66,PI/2,'#ffffff','#e83a30');
+ guide(-6.3,231,'积木园',0xe83a30,'#e83a30');
  // 故事角（绘本书架+小椅子）
  b(7.6,1.7,430,.5,3.4,5.4,0xc98d4e);
  for(let r=0;r<3;r++)for(let i=0;i<6;i++)
   b(7.3,.75+r*1.05,428.1+i*.76,.34,.88,.6,[0xe83a30,0xffc93c,0x58b368,0x2f66b8,0xff9db0,0x7a4fd0][(i+r)%6]);
  for(const v of [-1.6,0,1.6]){b(6.3,.45,430+v,.85,.14,.85,0xff9db0);b(6.3,.2,430+v,.6,.4,.6,wood)}
- sign('故事角 · 绘本',6.9,3.85,430,4.4,.78,-PI/2,'#ffffff','#2aa8a0');
+ sign('故事角',6.9,3.85,430,2.8,.66,-PI/2,'#ffffff','#2aa8a0');
  guide(6.3,422,'故事角',0x2aa8a0,'#2aa8a0');
  // 钢琴教室（三角钢琴+琴凳）
  b(-7.6,1.05,500,2.2,.55,3.4,0x242b37);b(-7.6,1.55,499.2,2,.45,1.6,0x33303e);
  for(let i=0;i<8;i++)b(-6.62,1.18,498.85+i*.34,.16,.1,.28,0xffffff);
  for(const [u,v] of [[-.85,-1.4],[.85,-1.4],[0,1.45]])b(-7.6+u,.4,500+v,.18,.8,.18,0x242b37);
  b(-6.1,.55,500,.9,.16,1.6,0x33303e);
- sign('钢琴教室',-6.9,2.9,500,4.2,.78,PI/2,'#fff3c4','#242b37');
- guide(-6.3,492,'钢琴教室',0x33303e,'#33303e');
+ sign('钢琴房',-6.9,2.9,500,2.8,.66,PI/2,'#fff3c4','#242b37');
+ guide(-6.3,492,'钢琴房',0x33303e,'#33303e');
  // 社团招新横幅
- arch(620,'社团招新 · 青春飞扬',0x7a4fd0,'#7a4fd0');
+ arch(620,'招新',0x7a4fd0,'#7a4fd0');
  // 舞蹈房（镜面墙+把杆）
  b(7.5,2,760,.25,3.6,6.4,'pane2');b(7.5,3.95,760,.45,.24,6.8,wood);
  b(6.85,1.25,760,.12,.12,6,steel);
  for(const v of [-2.8,2.8])b(7.15,.62,760+v,.7,.12,.12,steel);
- sign('舞蹈房',7.3,3.35,760,3.6,.75,-PI/2,'#ffffff','#c93a2e');
+ sign('舞蹈房',7.3,3.35,760,2.6,.66,-PI/2,'#ffffff','#c93a2e');
  guide(6.3,752,'舞蹈房',0xc93a2e,'#c93a2e');
  // 手工教室（长桌+彩纸剪刀示意）
  b(-7.2,.78,900,1.9,.16,6.2,0xe8c493);
@@ -3168,10 +3168,10 @@ function schoolProps(){
  [0xff9db0,0xfff3b0,0x7fd0ff,0xd8f3c5,0xffc7d1].forEach((c,i)=>
   b(-7.2,.92,897.8+i*1.1,1.25,.07,.95,c));
  b(-7.2,1.25,902.6,.5,.5,.5,0xe8641e);
- sign('手工教室',-6.55,2.6,900,4.2,.78,PI/2,'#ffffff','#e8641e');
- guide(-6.3,892,'手工教室',0xe8641e,'#e8641e');
+ sign('手工房',-6.55,2.6,900,2.8,.66,PI/2,'#ffffff','#e8641e');
+ guide(-6.3,892,'手工房',0xe8641e,'#e8641e');
  // 幼师技能横幅
- arch(980,'幼师技能 · 展风采',0xc93a2e,'#c93a2e');
+ arch(980,'技能展',0xc93a2e,'#c93a2e');
 
 }
 
@@ -3551,7 +3551,7 @@ function streetFurniture(){
   }
   p(0,3.204,-.072,2.94,.859,.195,frame);
   p(0,3.204,-.179,2.792,.758,.063,milk);
-  sign('自行车棚',s*x,3.204,d-.225,2.662,.659,0,'#fffceb','#107477')
+  sign('车棚',s*x,3.204,d-.225,1.8,.55,0,'#fffceb','#107477')
  }
  atSite(69,()=>flipped(()=>shelter(1,9.8,63,13)));
  atSite(641,()=>shelter(-1,8.75,635,12));
@@ -4939,7 +4939,7 @@ function drawCard(){
  g.font='900 96px "PingFang SC","Microsoft YaHei",sans-serif';
  g.fillText(petName()+'跑校园',540,150);
  g.font='700 40px "PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle='#8a5a33';
- g.fillText(collegeId+' · 青岛幼儿师范高等专科学校胶州校区',540,212);
+ g.fillText(collegeId+' · 青幼胶州校区',540,212);
  const rows=[['分数',points],['距离',floor(travel)+' 米'],['完成圈数',laps+' 圈'],['小鱼干',fishRun+' 条'],['学习元素',studyRun+' 件'],['地标集章',stamps.size+' / '+stations.length+' 章'],['本局称号',titleName()+'（撞了 '+hitCount+' 次）'],['学院',collegeId+' · '+petName()]];
  g.fillStyle='#fff6cf';g.strokeStyle='#814c2a';g.lineWidth=6;
  const bx=140,bw=800,by=898,bh=rows.length*47+30;
@@ -4980,7 +4980,7 @@ $('start').onclick=$('again').onclick=begin;
 let menuWasPlay=false;
 function updateSummary(){
  const c=COLLEGES.find(([n])=>n===collegeId)||COLLEGES[0];
- $('editionBadge').textContent='青岛幼师 · '+c[1]+' '+c[0]+' · '+petName()+' · '+diffName();
+ $('editionBadge').textContent='青幼 · '+c[1]+' '+c[0]+' · '+petName()+' · '+diffName();
 }
 function applyCollege(){
  const c=COLLEGES.find(([n])=>n===collegeId)||COLLEGES[0];
