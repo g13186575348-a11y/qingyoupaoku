@@ -75,6 +75,7 @@ h1{position:absolute;top:12%;left:50%;transform:translateX(-50%);margin:0;width:
 .statline b{margin-left:auto;font-size:23px}
 #best{margin-top:14px;color:#aa532a}
 #hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 33%,#ff3c1977);opacity:0}
+#slidePoint{position:fixed;left:50%;top:40%;pointer-events:none;color:#aef3ff;font:bold clamp(24px,4vh,46px)/1 monospace;-webkit-text-stroke:.05em #14506e;text-shadow:0 .08em #14506e;opacity:0;z-index:6;white-space:nowrap}
 #point{position:fixed;pointer-events:none;color:#fff3a5;font:bold clamp(22px,3.7vh,44px)/1 monospace;-webkit-text-stroke:.05em #743318;text-shadow:0 .08em #743318;opacity:0}
 #loading{position:fixed;left:50%;top:77%;transform:translateX(-50%);font-size:18px;text-align:center;color:#422827}
 [hidden]{display:none!important}
@@ -440,7 +441,7 @@ body.onTitle #stats{visibility:hidden}
 <button id="boardBtn" class="slab" aria-label="激活滑板" title="滑板：1.1倍速，双击屏幕或点这里" hidden></button>
 <div id="powerHud" hidden></div>
 <div id="powerToast" class="slab" role="status" hidden></div>
-<div id="hurt"></div><div id="point">+10</div>
+<div id="hurt"></div><div id="point">+10</div><div id="slidePoint"></div>
 <div id="modal" hidden>
   <div class="frame" role="dialog" aria-modal="true" aria-labelledby="result">
     <h2 id="result"></h2>
@@ -1365,20 +1366,24 @@ function pixLabel(add,text,cx,cy,z,s,color){
 }
 function collegeObstacle(kind,add,box){
  const T=COLLEGE_THEMES[builtCollege]||COLLEGE_THEMES['信息学院'];
- const slot={barrier:0,crate:1,puddle:2,homework:3,backpack:4,bookwall:0,beam:0}[kind];
+ const slot={barrier:0,crate:1,puddle:2,homework:3,backpack:4,bookwall:0,beam:0,widebeam:0}[kind];
  const prop=T.props[slot];
  const sy=kind==='puddle'?.3:kind==='bookwall'?2.05:1;
  const A=(x,y,z,w,h,l,c)=>add(x,y*sy,z,w,h*sy,l,c);
  const Bx=(w,h,l,c,y=0,z=0)=>A(0,h/2+y,z,w,h,l,c);
  const L=(text,y=.62,z=.62,s=.11,c=0xffffff)=>pixLabel(A,text,0,y,z,s,c);
  const ball=(y,r,c1,c2)=>{A(0,y,0,r*2,r*2,r*2,c1);A(0,y,0,r*2.08,r*.36,r*2.08,c2);A(0,y,0,r*.36,r*2.08,r*2.08,c2)};
- if(kind==='beam'){
-  // 高空横杆：站着/跳起来撞，滑铲从下面钻过去，也可变道躲
-  for(const s of [-1,1]){A(s*1.3,1.02,0,.24,2.04,.24,0x475569);A(s*1.3,.14,0,.62,.28,.9,0x334155);A(s*1.3,2.16,0,.34,.24,.34,T.accent)}
-  A(0,1.66,0,2.84,.36,.3,T.main);
-  for(let i=0;i<5;i++)A(-1.12+i*.56,1.66,.17,.3,.36,.06,i%2?0xffffff:T.accent);
-  A(0,1.32,0,1.15,.32,.12,T.deep);
-  pixLabel(A,'DOWN',0,1.32,.2,.09,0xffffff);
+ if(kind==='beam'||kind==='widebeam'){
+  // 横杆：站着/低跳撞，滑铲从下面钻过去。单道杆可变道躲；
+  // 整幅杆横跨三道，变道躲不掉，只能滑铲（弹跳鞋高跳可越）
+  const W=kind==='widebeam',px=W?4.35:1.3,bw=W?9.06:2.84;
+  for(const s of [-1,1]){A(s*px,1.02,0,.26,2.04,.26,0x475569);A(s*px,.14,0,.66,.28,.95,0x334155);A(s*px,2.16,0,.36,.24,.36,T.accent)}
+  A(0,1.66,0,bw,.36,.3,T.main);
+  const stripes=W?15:5;
+  for(let i=0;i<stripes;i++)A((i-(stripes-1)/2)*.56,1.66,.17,.3,.36,.06,i%2?0xffffff:T.accent);
+  A(0,1.3,0,W?2.3:1.15,.34,.12,T.deep);
+  pixLabel(A,'DOWN',0,1.3,.2,W?.13:.09,0xffffff);
+  if(W)for(const s of [-1,1]){A(s*2.74,1.3,0,1.15,.32,.12,T.deep);pixLabel(A,'DOWN',s*2.74,1.3,.2,.09,0xffffff)}
   return;
  }
  const O={
@@ -3924,7 +3929,7 @@ function model(kind){
  let parts=[];
  const add=(x,y,z,w,h,l,c)=>parts.push([x,y,z,w,h,l,c]);
  const box=(w,h,l,c,y=0,z=0)=>add(0,h/2+y,z,w,h,l,c);
- if(kind==='barrier'||kind==='crate'||kind==='puddle'||kind==='homework'||kind==='backpack'||kind==='bookwall'){
+ if(kind==='barrier'||kind==='crate'||kind==='puddle'||kind==='homework'||kind==='backpack'||kind==='bookwall'||kind==='beam'||kind==='widebeam'){
   collegeObstacle(kind,add,box);
  }else if(kind==='fish'||kind==='goldfish'){
   // 金黄鱼干，深色轮廓和两侧鱼鳍
@@ -4403,10 +4408,10 @@ scene.add(cat.root,shade);
 const pawLight=new THREE.PointLight(0xffdbad,0,8,1.7);scene.add(pawLight);
 const models={},pools={},obstacles=['barrier','crate','puddle','homework','backpack','bookwall','beam'],study=['book','pencil','apple'];
 const powers=['board','magnet','double','shield','shoes','key'];
-const kinds=['fish','goldfish',...study,...obstacles,...powers],propMatrix=new THREE.Matrix4();
+const kinds=['fish','goldfish',...study,...obstacles,'widebeam',...powers],propMatrix=new THREE.Matrix4();
 for(const k of kinds){models[k]=model(k);pools[k]=[]}
 function rebuildObstacleModels(){
- for(const k of [...obstacles,...study]){
+ for(const k of [...obstacles,'widebeam',...study]){
   const old=models[k];
   if(old){old.mesh.removeFromParent();old.mesh.dispose&&old.mesh.dispose()}
   models[k]=model(k);
@@ -4419,9 +4424,9 @@ propShadows.count=0;propShadows.frustumCulled=false;
 propShadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(propShadows);
 const LANE=2.74;
 let stuff=[];
-function take(kind,lane,dist,alt=0){
+function take(kind,lane,dist,alt=0,low=false){
  const item=pools[kind].pop()||{kind};
- Object.assign(item,{lane,d:dist,alt,x:lane*LANE,used:false});stuff.push(item)
+ Object.assign(item,{lane,d:dist,alt,x:lane*LANE,used:false,low,passed:false});stuff.push(item)
 }
 function recycle(i){
  const item=stuff[i];pools[item.kind].push(item);stuff.splice(i,1)
@@ -4584,7 +4589,7 @@ function paintProps(d){
   for(const mat of matrices)mesh.setMatrixAt(mesh.count++,propMatrix.multiplyMatrices(tmp.matrix,mat));
   if(o.kind!=='puddle'){
    tmp.position.y=.068;tmp.rotation.set(-PI/2,0,-q.a);
-   tmp.scale.set(fish?1.05:3.16,fish?.58:2.38,1);tmp.updateMatrix();
+   tmp.scale.set(fish?1.05:o.kind==='widebeam'?9.2:3.16,fish?.58:2.38,1);tmp.updateMatrix();
    propShadows.setMatrixAt(propShadows.count++,tmp.matrix)
   }
  }
@@ -4608,6 +4613,13 @@ function makeRoadItems(){
   const lane=rowIndex<5?[0,-1,1,0,1][rowIndex]:floor(Math.random()*3)-1;
   const lanes=[-1,0,1].filter(n=>n!==lane);
   if(rowIndex>0&&rowIndex%4===2&&lane!==0)lanes.reverse();
+  const gap=(rowIndex<4?19:bend?13.9+Math.random()*1.78:18+Math.random()*4.6)*diff()[3];
+  const wide=rowIndex%10===6;
+  if(wide){
+   take('widebeam',0,nextRow);
+   const fl=[-1,0,1][((rowIndex/10)|0)%3];
+   for(let j=-2;j<=2;j++)take('fish',fl,nextRow+j*1.7,-.58,true);
+  }else{
   take(obstacles[rowIndex%obstacles.length],lane,nextRow);
   const obsLanes=[lane];
   const density=diffId==='chill'?.2:diffId==='easy'?.55:diffId==='hard'?1.3:diffId==='hell'?1.55:1;
@@ -4615,7 +4627,6 @@ function makeRoadItems(){
    const l2=lanes.pop();obsLanes.push(l2);take(obstacles[(rowIndex+2)%obstacles.length],l2,nextRow)
   }
   fishLane=lanes[rowIndex===0?0:floor(Math.random()*lanes.length)];
-  const gap=(rowIndex<4?19:bend?13.9+Math.random()*1.78:18+Math.random()*4.6)*diff()[3];
   // 吃食错落散布：斜线引导变道/之字/小簇/疏排/弧线五种轮换，车道错开、间距疏密不一、高度三档混排
   const dir=fishLane<=0?1:-1,other=lanes.find(n=>n!==fishLane)??fishLane;
   const jit=()=>(Math.random()-.5)*1.1,side=()=>(Math.random()-.5)*.7;
@@ -4638,11 +4649,12 @@ function makeRoadItems(){
    take(isGold?'goldfish':isStudy?(rowIndex%8===5&&rowIndex%4===1?'book':study[(rowIndex/3|0)%3]):'fish',
     L,nextRow+off+jit(),isGold?1.65:isStudy?[0,.85,1.65][(rowIndex/3|0)%3]:alt);
   });
-  if(rowIndex===6)take('magnet',fishLane,nextRow+8);
+  if(rowIndex===7)take('magnet',fishLane,nextRow+8);
   else if(rowIndex===9)take('board',fishLane,nextRow+8);
   else if(rowIndex>9&&rowIndex%9===4)take(powers[1+((rowIndex/9|0)%4)],fishLane,nextRow+8);
   else if(rowIndex>12&&rowIndex%23===11)take('key',fishLane,nextRow+8);
   else if(rowIndex>9&&rowIndex%15===7)take('board',fishLane,nextRow+8);
+  }
   nextRow+=gap;rowIndex++;
  }
 }
@@ -4666,12 +4678,12 @@ function stampStation(index){
  }else powerToast(name+' 打卡！集章 '+stamps.size+'/'+stations.length)
 }
 let mode='title',intro=0,shake=0,jumpBuffer=0,best=0,shown=-1,gameClock=0;
-let slideT=0,slideK=0,slidePend=false,beamToastShown=false;
+let slideT=0,slideK=0,slidePend=false,beamToastShown=false,wideToastShown=false,slideCombo=0;
 try{best=Number(localStorage.getItem('calico-campus-high'))||0}catch{}
 function reset(){
  while(stuff.length)recycle(stuff.length-1);
  travel=lane=x=height=vy=points=speed=invincible=slow=elapsed=stride=intro=shake=jumpBuffer=gameClock=0;
- lives=maxLives=diff()[4];shown=-1;boards=3;boardOn=false;chillToastShown=false;magnetT=doubleT=shoesT=0;shieldOn=false;fishRun=studyRun=streak=0;studyToastShown=wallToastShown=beamToastShown=false;slideT=slideK=0;slidePend=false;eggSeen.clear();stamps.clear();stampFull=false;updateStampBadge();updateKeyBadge();newRoute();nextRow=29;rowIndex=0;
+ lives=maxLives=diff()[4];shown=-1;boards=3;boardOn=false;chillToastShown=false;magnetT=doubleT=shoesT=0;shieldOn=false;fishRun=studyRun=streak=0;studyToastShown=wallToastShown=beamToastShown=wideToastShown=false;slideCombo=0;slideT=slideK=0;slidePend=false;eggSeen.clear();stamps.clear();stampFull=false;updateStampBadge();updateKeyBadge();newRoute();nextRow=29;rowIndex=0;
  take('fish',0,7);take('fish',-.6,10.6,.85);take('fish',.5,14.2);take('fish',0,17.9);take('fish',-1,22.45,.85);makeRoadItems();updateStats();
  for(let p of particles)p.life=0;
  gesture=null;updatePowerHud();
@@ -5174,7 +5186,7 @@ function collect(o){
  p.animate([{transform:'translate(-50%,0)',opacity:1},{transform:'translate(-50%,-7vh)',opacity:0}],{duration:535,easing:'ease-out'})
 }
 function hit(o){
- streak=0;
+ streak=0;slideCombo=0;
  if(diffId==='chill'){
   o.used=true;invincible=1.6;shake=.18;speed*=.6;
   burst(x,.68,o.d,1,18);tone(392,330,.18,.05,0,'triangle');
@@ -5211,7 +5223,7 @@ function simulate(dt){
  invincible=max(0,invincible-dt);shake=max(0,shake-dt);
  magnetT=max(0,magnetT-dt);doubleT=max(0,doubleT-dt);shoesT=max(0,shoesT-dt);refreshPowerBars();
  slideT=max(0,slideT-dt);slideK+=((slideT>0?1:0)-slideK)*(1-Math.exp(-dt*14));
- const target=(10.6+min(travel*.009,6.8))*diff()[2]*(boardOn?1.1:1)*(slideT>0?1.06:1)*(1-.63*clamp(slow));
+ const target=(10.6+min(travel*.009,6.8))*diff()[2]*(boardOn?1.1:1)*(slideT>0?1.1:1)*(1-.63*clamp(slow));
  speed+=(target-speed)*(1-Math.exp(-dt*6.8));
  travel+=speed*dt*intro;stride+=speed*dt*1.51;
  x+=clamp((lane*LANE-x)*(1-Math.exp(-dt*16)),-dt*15,dt*15);
@@ -5233,11 +5245,23 @@ function simulate(dt){
  for(let i=stuff.length-1;i>=0;i--){
   const o=stuff[i];let gap=o.d-travel;
   if(gap< -11||o.used){recycle(i);continue}
-  if((o.kind==='fish'||o.kind==='goldfish'||study.includes(o.kind))&&magnetT>0&&gap<15&&gap>-2){
+  if((o.kind==='fish'||o.kind==='goldfish'||study.includes(o.kind))&&!o.low&&magnetT>0&&gap<15&&gap>-2){
    o.x+=clamp(x-o.x,-dt*12,dt*12);if(gap>1.1)o.d-=dt*8;gap=o.d-travel
   }
   if(o.kind==='beam'&&!beamToastShown&&gap<36&&gap>4){
    beamToastShown=true;powerToast('前面有横杆，下滑滑铲钻过去！')
+  }
+  if(o.kind==='widebeam'&&!wideToastShown&&gap<42&&gap>4){
+   wideToastShown=true;powerToast('整幅横杆！下滑滑铲钻过去')
+  }
+  if(o.kind==='widebeam'&&!o.passed&&gap<0){
+   o.passed=true;
+   if(slideT>0&&height<.5){
+    slideCombo++;const bonus=min(slideCombo,3)*10;points+=bonus;digits('score',points);
+    const sp=$('slidePoint');sp.textContent=slideCombo>1?'滑铲'+slideCombo+'连 +'+bonus:'滑铲 +'+bonus;
+    sp.animate([{transform:'translate(-50%,0) scale(.85)',opacity:1},{transform:'translate(-50%,-8vh) scale(1.08)',opacity:0}],{duration:1250,easing:'ease-out'});
+    burst(x,.5,o.d,1,16);tone(660,990,.16,.055,0,'triangle')
+   }else slideCombo=0;
   }
   if(o.kind==='bookwall'&&!wallToastShown&&gap<36&&gap>4){
    wallToastShown=true;powerToast('前面是高件'+((COLLEGE_THEMES[builtCollege]||{}).words||['书墙'])[0]+'，跳不过去，快换道！')
@@ -5245,10 +5269,10 @@ function simulate(dt){
   if(gap>1.1)continue;
   const dx=abs(o.x-x);
   if(o.kind==='fish'||o.kind==='goldfish'||study.includes(o.kind)){
-   if(abs(gap)<.85&&dx<.99&&abs(height+.87-(o.alt+1.03))<1.48)collect(o)
+   if(abs(gap)<.85&&dx<.99&&(!o.low||slideT>0)&&abs(height+.87-(o.alt+1.03))<1.48)collect(o)
   }else if(powers.includes(o.kind)){
    if(abs(gap)<.95&&dx<1.15&&height<1.7)collectPower(o)
-  }else if(invincible<=0&&dx<(o.kind==='crate'?1.08:1.25)&&abs(gap)<(o.kind==='puddle'?.86:.56)&&(o.kind==='beam'?(slideT<=0&&height<1.95):height<(o.kind==='puddle'?.15:o.kind==='bookwall'?3.4:1.08))){
+  }else if(invincible<=0&&dx<(o.kind==='widebeam'?99:o.kind==='crate'?1.08:1.25)&&abs(gap)<(o.kind==='puddle'?.86:.56)&&((o.kind==='beam'||o.kind==='widebeam')?(slideT<=0&&height<1.95):height<(o.kind==='puddle'?.15:o.kind==='bookwall'?3.4:1.08))){
    hit(o);if(!lives)break
   }
  }
@@ -5279,7 +5303,7 @@ function paint(dt){
  const tailAngle=headingAt(d-follow*.43),offset=x*(.42-r*.34)*p+jitter*sin(t*116);
  const bend=(headingAt(d+4.4)-headingAt(d-3.6))/8;
  const lean=clamp(bend*speed*speed*.027,-.175,.175)*p*(1-.56*clamp(height*.58));
- camera.fov=55+p*(4+r*14);
+ camera.fov=55+p*(4+r*14)+slideK*3.2;
  camera.position.set(center.x-sin(tailAngle)*follow+cos(center.a)*offset,
     2.39+p*(2.48+1.64*r+.19*height)+jitter*cos(91*t),
     center.z+cos(tailAngle)*follow+sin(center.a)*offset);
@@ -5359,8 +5383,8 @@ function loop(now){
  }
  paint(dt)
 }
-window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,stamps:stamps.size,slideT:+slideT.toFixed(2),height:+height.toFixed(2)}),chooseDiff,choosePet,setLane:v=>lane=v,
- activateBoard,goHome,spawn:(kind,dist=2.2)=>take(kind,lane,travel+dist),hitTest:()=>hit({used:false,d:travel}),clearStuff:()=>{while(stuff.length)recycle(stuff.length-1)}};
+window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,stamps:stamps.size,slideT:+slideT.toFixed(2),slideCombo,height:+height.toFixed(2)}),chooseDiff,choosePet,setLane:v=>lane=v,
+ activateBoard,goHome,spawn:(kind,dist=2.2)=>take(kind,kind==='widebeam'?0:lane,travel+dist),spawnWide:(dist=16,fl=0)=>{take('widebeam',0,travel+dist);for(let j=-2;j<=2;j++)take('fish',fl,travel+dist+j*1.7,-.58,true)},hitTest:()=>hit({used:false,d:travel}),clearStuff:()=>{while(stuff.length)recycle(stuff.length-1)}};
 $('loading').hidden=true;$('start').hidden=$('hint').hidden=false;$('pickPanel').hidden=false;document.body.classList.add('onTitle');showPets();showDiff();applyCollege();
 requestAnimationFrame(loop);
 }
