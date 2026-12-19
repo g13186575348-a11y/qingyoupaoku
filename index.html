@@ -4757,7 +4757,7 @@ function soundIcon(){
 }
 soundIcon();
 function tap(){initAudio();tone(570,790,.119,.038)}
-$('sound').onclick=()=>{soundOn=!soundOn;soundIcon();if(!soundOn&&'speechSynthesis' in window){reading=false;speechSynthesis.cancel()}tap()};
+$('sound').onclick=()=>{soundOn=!soundOn;soundIcon();tap()};
 $('season').onclick=()=>{season=(season+1)%4;weather();tap()};
 $('time').onclick=()=>{night=!night;weather();tap()};
 function begin(){
@@ -5143,25 +5143,63 @@ const drone=new THREE.Group(),droneRotors=[];
  }
  drone.scale.setScalar(1.25);scene.add(drone);
 }
-let readIdx=0,reading=false;
-const READ_LINES=['春眠不觉晓，处处闻啼鸟。夜来风雨声，花落知多少。',
- '白日依山尽，黄河入海流。欲穷千里目，更上一层楼。',
- '锄禾日当午，汗滴禾下土。谁知盘中餐，粒粒皆辛苦。',
- '读书破万卷，下笔如有神。',
- '海内存知己，天涯若比邻。',
- '少壮不努力，老大徒伤悲。'];
-function readingZone(){const d=travel%LAP;return mode==='play'&&soundOn&&d>15&&d<95}
-function updateReading(){
- if(!('speechSynthesis' in window))return;
- if(!readingZone()){if(reading){reading=false;speechSynthesis.cancel()}return}
- if(reading||speechSynthesis.speaking)return;
- reading=true;
- const u=new SpeechSynthesisUtterance(READ_LINES[readIdx++%READ_LINES.length]);
- u.lang='zh-CN';u.rate=.92;u.pitch=1.12;u.volume=.3;
- const zh=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('zh'));
- if(zh)u.voice=zh;
- u.onend=u.onerror=()=>{reading=false};
- speechSynthesis.speak(u);
+// 读书声 = 嘈杂背景人声：一教室学生早读的嗡嗡声，听不清具体字。
+// WebAudio 合成，零外部音频：多层带通滤波噪声（人声共振峰频段）
+// + 音节式振幅调制（3.5–6.5Hz）+ 共振峰缓慢漂移，层层错开叠成嘈杂。
+let murmur=null,murmurGain=null,murmurAnalyser=null,murmurLevel=0,murmurTick=0;
+function buildMurmur(){
+ if(murmur||!ac)return;
+ const len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),data=buf.getChannelData(0);
+ let last=0;
+ for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;data[i]=(last*3.2+w*.35)*.7}
+ murmurGain=ac.createGain();murmurGain.gain.value=0;
+ murmurAnalyser=ac.createAnalyser();murmurAnalyser.fftSize=512;
+ murmurGain.connect(murmurAnalyser);murmurAnalyser.connect(ac.destination);
+ const voices=[];
+ const formants=[520,740,980,430,860,640];
+ for(let i=0;i<6;i++){
+  const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+  src.playbackRate.value=.82+i*.09;
+  const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=formants[i];bp.Q.value=2.6+(i%3)*.9;
+  const drift=ac.createOscillator();drift.frequency.value=.07+i*.037;
+  const driftAmt=ac.createGain();driftAmt.gain.value=130+i*22;
+  drift.connect(driftAmt);driftAmt.connect(bp.frequency);drift.start();
+  const vg=ac.createGain();const base=.16+((i*37)%5)*.028;vg.gain.value=base*.55;
+  const am=ac.createOscillator();am.type=i%2?'triangle':'sine';am.frequency.value=3.5+i*.62;
+  const amAmt=ac.createGain();amAmt.gain.value=base*.5;
+  am.connect(amAmt);amAmt.connect(vg.gain);am.start();
+  src.connect(bp);bp.connect(vg);vg.connect(murmurGain);src.start();
+  voices.push({vg,base,am});
+ }
+ // 低频嗡嗡底噪：一屋子人声的身体感
+ const bed=ac.createBufferSource();bed.buffer=buf;bed.loop=true;bed.playbackRate.value=.6;
+ const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=480;
+ const bedGain=ac.createGain();bedGain.gain.value=.34;
+ const bedAm=ac.createOscillator();bedAm.frequency.value=.31;
+ const bedAmt=ac.createGain();bedAmt.gain.value=.1;
+ bedAm.connect(bedAmt);bedAmt.connect(bedGain.gain);bedAm.start();
+ bed.connect(lp);lp.connect(bedGain);bedGain.connect(murmurGain);bed.start();
+ murmur={voices};
+}
+function updateMurmur(){
+ // 图书馆—连廊段（当圈 15–95 米）渐入渐出，音量随位置
+ const d=travel%LAP;
+ let target=0;
+ if(mode==='play'&&soundOn&&d>15&&d<95){
+  const fadeIn=clamp((d-15)/20),fadeOut=clamp((95-d)/20);
+  target=.36*Math.min(fadeIn,fadeOut);
+ }
+ if(target>0){initAudio();buildMurmur();if(ac&&ac.state==='suspended')ac.resume()}
+ murmurLevel+=(target-murmurLevel)*(target>murmurLevel?.05:.1);
+ if(murmurGain)murmurGain.gain.setTargetAtTime(murmurLevel,ac.currentTime,.12);
+ // 每层音量/音节率随机游走，嘈杂感不整齐
+ if(murmur&&gameClock-murmurTick>.42){
+  murmurTick=gameClock;
+  for(const v of murmur.voices){
+   v.vg.gain.setTargetAtTime(v.base*(.3+Math.random()*.55),ac.currentTime,.18);
+   v.am.frequency.setTargetAtTime(3.2+Math.random()*3.6,ac.currentTime,.3);
+  }
+ }
 }
 function collect(o){
  const isStudy=study.includes(o.kind);
@@ -5332,7 +5370,7 @@ function paint(dt){
   drone.rotation.set(sin(t*.7)*.07,-dp.a+sin(t*.31)*.5,cos(t*.6)*.09,'YXZ');
   for(let i=0;i<droneRotors.length;i++)droneRotors[i].rotation.y=t*(i%2?42:-42);
  }
- updateReading();
+ updateMurmur();
  paintProps(d);
  falling(t,d);sparks(dt,d);
  if(mode==='title'){
@@ -5384,7 +5422,8 @@ function loop(now){
  paint(dt)
 }
 window.__catGame={state:()=>({mode,boards,boardOn,lives,maxLives,points,travel:Math.floor(travel),speed,diff:diffId,pet:effectivePetId(),college:collegeId,studyRun,fishRun,magnetT,doubleT,shieldOn,shoesT,stamps:stamps.size,slideT:+slideT.toFixed(2),slideCombo,height:+height.toFixed(2)}),chooseDiff,choosePet,setLane:v=>lane=v,
- activateBoard,goHome,spawn:(kind,dist=2.2)=>take(kind,kind==='widebeam'?0:lane,travel+dist),spawnWide:(dist=16,fl=0)=>{take('widebeam',0,travel+dist);for(let j=-2;j<=2;j++)take('fish',fl,travel+dist+j*1.7,-.58,true)},hitTest:()=>hit({used:false,d:travel}),clearStuff:()=>{while(stuff.length)recycle(stuff.length-1)}};
+ activateBoard,goHome,spawn:(kind,dist=2.2)=>take(kind,kind==='widebeam'?0:lane,travel+dist),spawnWide:(dist=16,fl=0)=>{take('widebeam',0,travel+dist);for(let j=-2;j<=2;j++)take('fish',fl,travel+dist+j*1.7,-.58,true)},
+ murmur:()=>{let rms=0;if(murmurAnalyser){const a=new Float32Array(murmurAnalyser.fftSize);murmurAnalyser.getFloatTimeDomainData(a);rms=Math.sqrt(a.reduce((t,v)=>t+v*v,0)/a.length)}return{built:!!murmur,level:+murmurLevel.toFixed(3),gain:murmurGain?+murmurGain.gain.value.toFixed(3):0,rms:+rms.toFixed(4),acState:ac?ac.state:'none'}},hitTest:()=>hit({used:false,d:travel}),clearStuff:()=>{while(stuff.length)recycle(stuff.length-1)}};
 $('loading').hidden=true;$('start').hidden=$('hint').hidden=false;$('pickPanel').hidden=false;document.body.classList.add('onTitle');showPets();showDiff();applyCollege();
 requestAnimationFrame(loop);
 }
