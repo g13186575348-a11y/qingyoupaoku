@@ -4435,12 +4435,12 @@ campus();xmasDecor();pack();
 // ===== 青幼建筑模型层（只加青幼）=====
 // 几何抽自咱自研青岛胶州校区 v7 模型（Qingdao-siji-v7.html）场景真实三角面，
 // 按建筑包围盒截取、网格焊接抽稀后 gzip 内嵌；不贴图、不方块冒充。来源：自研模型，无第三方素材。
-const QINGYOU_PLACE={ // 建筑名:[环路里程d, 横向x, 缩放, 朝向yaw]
- '南校门校名墙':[16,27,.85,0],'图书馆':[58,-27,.55,0],'教学楼':[168,-28,.55,0],
- '学生公寓':[648,-30,.48,0],'艺术演播中心':[845,28,.58,0],'跨路连廊':[880,-24,1.0,0],
- '大学生活动中心':[908,30,.58,0],'室内体育馆':[968,-28,.6,0],'北校门':[570,27,.95,0],
- '田径场看台膜顶':[286,32,.5,0]};
-let qingyouStats={loaded:false,buildings:0,tris:0};
+const QINGYOU_PLACE={ // 建筑名:[环路里程d, 横向x, 缩放, 朝向yaw] 净空修复2026-12-21: 最近边>=9.8, 路面半宽4.18
+ '南校门校名墙':[16,30.04,.55,0],'图书馆':[58,-25.62,.42,0],'教学楼':[168,-30.71,.35,0],
+ '学生公寓':[648,-30.86,.29,0],'艺术演播中心':[845,26.74,.41,0],'跨路连廊':[880,-28,.6,0],
+ '大学生活动中心':[908,25.7,.4,0],'室内体育馆':[968,-24.38,.37,0],'北校门':[570,31.58,.55,0],
+ '田径场看台膜顶':[286,18.92,.3,0]};
+let qingyouStats={loaded:false,buildings:0,tris:0,places:[]};
 async function loadQingyouModels(){
  try{
   const str=atob(document.getElementById('qingyou-models-gzip').textContent.trim());
@@ -4457,7 +4457,7 @@ async function loadQingyouModels(){
    const pos=new Float32Array(pos16.length);
    for(let i=0;i<pos16.length;i++)pos[i]=pos16[i]/10;
    const colF=new Float32Array(col.length);
-   for(let i=0;i<col.length;i++)colF[i]=col[i]/255*.78;
+   for(let i=0;i<col.length;i++)colF[i]=col[i]/255*.92;
    const geo=new THREE.BufferGeometry();
    geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
    geo.setAttribute('color',new THREE.BufferAttribute(colF,3));
@@ -4468,7 +4468,7 @@ async function loadQingyouModels(){
    mesh.position.set(p.x,0,p.z);mesh.rotation.y=yaw-p.a;mesh.scale.setScalar(scale);
    mesh.castShadow=mesh.receiveShadow=true;mesh.name='qingyou/'+m.name;
    section(d).group.add(mesh);
-   qingyouStats.buildings++;qingyouStats.tris+=m.tris;
+   qingyouStats.buildings++;qingyouStats.tris+=m.tris;qingyouStats.places.push({name:m.name,d,x,scale,near:Math.min(Math.abs(x+scale*m.bbox[0][0]),Math.abs(x+scale*m.bbox[1][0]))});
   }
   qingyouStats.loaded=true;shadowDirty=true;
  }catch(e){console.error('qingyou models',e)}
